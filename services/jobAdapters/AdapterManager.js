@@ -35,6 +35,15 @@ export function parametrosAdzuna(terminos) {
   return '';
 }
 
+// Moneda por país de Adzuna. La API NO devuelve la moneda: devuelve números
+// pelados en salary_min/salary_max. Sin esto, el filtro de salario compara
+// 40.000 GBP contra 40.000 EUR como si fueran lo mismo.
+const MONEDA_POR_PAIS = {
+  gb: 'GBP', ie: 'EUR', de: 'EUR', at: 'EUR', fr: 'EUR', nl: 'EUR', be: 'EUR',
+  es: 'EUR', it: 'EUR', pt: 'EUR', fi: 'EUR', pl: 'PLN', ch: 'CHF',
+  us: 'USD', ca: 'CAD', mx: 'MXN', br: 'BRL', au: 'AUD', nz: 'NZD', in: 'INR', sg: 'SGD'
+};
+
 export class AdzunaAdapter {
   static cubre(destino) { return !destino || Boolean(DESTINOS[destino]?.adzuna); }
 
@@ -61,7 +70,21 @@ export class AdzunaAdapter {
         url: j.redirect_url,
         source: 'Adzuna',
         tags: [j.category ? j.category.label : 'General'],
-        created_at: j.created
+        created_at: j.created,
+
+        // 26 nov 2026: antes se descartaban estos campos y por eso la base de
+        // ofertas no podía filtrar por contrato ni por salario. Adzuna los
+        // devuelve; simplemente no se estaban mapeando.
+        pais,
+        moneda: MONEDA_POR_PAIS[pais] || null,
+        salario_min: Number.isFinite(j.salary_min) ? j.salary_min : null,
+        salario_max: Number.isFinite(j.salary_max) ? j.salary_max : null,
+        // Cuando Adzuna estima el salario (salary_is_predicted = '1') NO es un
+        // dato de la oferta: es una predicción del portal. Se marca para no
+        // presentarlo como si la empresa lo hubiera publicado.
+        salario_estimado: String(j.salary_is_predicted ?? '') === '1',
+        contrato_tiempo: j.contract_time || null,
+        contrato_tipo: j.contract_type || null
       }));
     }));
     return listas.flat();
