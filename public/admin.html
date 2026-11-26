@@ -823,16 +823,14 @@
 
     <div class="toast-container" id="toast-container"></div>
 
-    <!-- ALEX IO Widget -->
-    <script
-      src="https://whatsapp-fullstack-ylsx.onrender.com/widget.js"
-      data-tenant="0e8a4312-7b38-42fe-bfa1-58dde5e3ca21"
-      data-instance="v5_125230a0-8cc7-4758-8102-c5f03628ec9b"
-      data-color="#6366f1"
-      data-title="¡Hola! 👋"
-      data-subtitle="¿En qué te puedo ayudar?"
-      data-position="right"
-    ></script>
+    <!--
+      26 nov 2026: se quitó el widget de chat de Alex IO (un script alojado en un
+      servidor externo en Render). Un script de terceros corre con permisos
+      totales sobre esta página y puede leer localStorage, donde Supabase guarda
+      la sesión: en el panel de administración eso es la sesión del admin.
+      Un panel de admin no necesita un chat de ventas.
+      Ver tests/recursos-externos.test.js.
+    -->
 
     <script>
         // --- Init Lucide Icons ---

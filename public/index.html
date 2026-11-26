@@ -795,15 +795,45 @@
         </div>
     </div>
 
-    <!-- 🤖 Bot IA en tu Web — powered by ALEX IO -->
-    <script
-      src="https://whatsapp-fullstack-ylsx.onrender.com/widget.js"
-      data-tenant="0e8a4312-7b38-42fe-bfa1-58dde5e3ca21"
-      data-instance="v5_125230a0-8cc7-4758-8102-c5f03628ec9b"
-      data-color="#6366f1"
-      data-title="¡Hola! 👋"
-      data-subtitle="¿En qué te puedo ayudar?"
-      data-position="right"
-    ></script>
+    <!--
+      26 nov 2026: el widget de chat de Alex IO YA NO se carga al abrir la página.
+      Antes se descargaba un script de whatsapp-fullstack-ylsx.onrender.com en cada
+      visita, lo que enviaba la IP del visitante a un servidor en EE. UU. sin
+      consentimiento previo (sitio dirigido a la Unión Europea).
+
+      Ahora el script se carga SOLO si el visitante pulsa el botón: eso es el
+      consentimiento. Si ya lo aceptó antes, se carga directo.
+    -->
+    <div id="chat-consent" style="position:fixed;right:22px;bottom:22px;z-index:9998">
+        <button id="chat-consent-btn" type="button"
+                style="background:#6366f1;color:#fff;border:none;border-radius:24px;padding:0.75rem 1.1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)">
+            💬 Abrir chat
+        </button>
+    </div>
+    <script>
+        (function () {
+            var CLAVE = 'pg_chat_consent';
+            var caja = document.getElementById('chat-consent');
+            var btn = document.getElementById('chat-consent-btn');
+            if (!caja || !btn) return;
+
+            function cargarWidget() {
+                var s = document.createElement('script');
+                s.src = 'https://whatsapp-fullstack-ylsx.onrender.com/widget.js';
+                s.setAttribute('data-tenant', '0e8a4312-7b38-42fe-bfa1-58dde5e3ca21');
+                s.setAttribute('data-instance', 'v5_125230a0-8cc7-4758-8102-c5f03628ec9b');
+                s.setAttribute('data-color', '#6366f1');
+                s.setAttribute('data-title', '¡Hola! 👋');
+                s.setAttribute('data-subtitle', '¿En qué te puedo ayudar?');
+                s.setAttribute('data-position', 'right');
+                document.body.appendChild(s);
+                caja.remove();
+                try { localStorage.setItem(CLAVE, '1'); } catch (e) { /* modo privado */ }
+            }
+
+            btn.addEventListener('click', cargarWidget);
+            try { if (localStorage.getItem(CLAVE) === '1') cargarWidget(); } catch (e) { /* modo privado */ }
+        })();
+    </script>
 </body>
 </html>
