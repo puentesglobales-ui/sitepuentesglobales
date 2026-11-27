@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+/**
+ * scripts/smoke.js
+ *
+ * Verifica la producción DESPUÉS del push con un solo comando:
+ *
+ *   node scripts/smoke.js
+ *   node scripts/smoke.js http://localhost:10000
+ *
+ * No prueba lógica (eso lo hacen los tests): prueba que lo que quedó
+ * desplegado sea el código nuevo. Es la diferencia entre "hice push" y
+ * "está publicado".
+ *
+ * Sale con código 1 si algo falla, así sirve en un pipeline.
+ */
+
+const BASE = (process.argv[2] || 'https://sitepuentesglobales.onrender.com').replace(/\/$/, '');
+
+let fallas = 0;
+let pasadas = 0;
+
+const ok = (nombre, detalle = '') => {
+    pasadas++;
+    console.log(`  ✔ ${nombre}${detalle ? ` — ${detalle}` : ''}`);
+};
+const mal = (nombre, motivo) => {
+    fallas++;
+    console.log(`  ✖ ${nombre} — ${motivo}`);
+};
+
+async function pedir(ruta, opciones = {}) {
+    const res = await fetch(`${BASE}${ruta}`, { signal: AbortSignal.timeout(45000), ...opciones });
+    const texto = await res.text();
+    let json = null;
+    try { json = JSON.parse(texto); } catch { /* no es JSON */ }
+    return { status: res.status, texto, json };
+}
+
+function grupo(titulo) {
+    console.log(`\n${titulo}`);
+}
+
+// ── 1. Estáticos ────────────────────────────────────────────────────────
+async function estaticos() {
+    grupo('Estáticos');
+
+    try {
+        const r = await pedir('/');
+        if (r.status === 200 && /<html/i.test(r.texto)) ok('portada responde');
+        else mal('portada responde', `status ${r.status}`);
+    } catch (err) {
+        mal('portada responde', err.message);
+    }
+
+    // El fix de seguridad: admin.html ya no puede cargar el widget externo.
+    try {
+        const r = await pedir('/admin.html');
+        if (r.status !== 200) mal('admin.html responde', `status ${r.status}`);
+        else if (/whatsapp-fullstack/.test(r.texto)) mal('admin.html sin widget externo', 'todavía lo menciona: el fix NO está desplegado');
+        else ok('admin.html sin widget externo');
+    } catch (err) {
+        mal('admin.html responde', err.message);
+    }
+
+    // La UI nueva: si no aparece /api/v1/ofertas, el build es viejo.
+    try {
+        const r = await pedir('/search-results.html');
+        if (r.status !== 200) mal('search-results.html responde', `status ${r.status}`);
+        else if (!r.texto.includes('/api/v1/ofertas')) mal('resultados usa la base propia', 'no menciona /api/v1/ofertas: el build es viejo');
+        else ok('resultados usa la base propia');
+    } catch (err) {
+        mal('search-results.html responde', err.message);
+    }
+}
+
+// ── 2. API de ofertas ───────────────────────────────────────────────────
+async function ofertas() {
+    grupo('API de ofertas');
+
+    try {
+        const r = await pedir('/api/v1/ofertas');
+        if (r.status === 503) {
+            mal('GET /ofertas', `503: ${r.json?.error || 'sin detalle'} — falta aplicar la migración o la clave secreta`);
+        } else if (r.status === 200 && Array.isArray(r.json?.ofertas)) {
+            ok('GET /ofertas', `${r.json.ofertas.length} ofertas`);
+            if (r.json.ofertas.length === 0) {
+                console.log('     (la base está vacía: corré el sync para llenarla)');
+            }
+        } else {
+            mal('GET /ofertas', `status ${r.status}`);
+        }
+    } catch (err) {
+        mal('GET /ofertas', err.message);
+    }
+
+    try {
+        const r = await pedir('/api/v1/ofertas?pais=de&visa=1');
+        if (r.status === 200) ok('GET /ofertas con filtros');
+        else mal('GET /ofertas con filtros', `status ${r.status}`);
+    } catch (err) {
+        mal('GET /ofertas con filtros', err.message);
+    }
+}
+
+// ── 3. Los endpoints de cron tienen que estar cerrados ──────────────────
+async function cronCerrado() {
+    grupo('Endpoints de cron (sin token tienen que dar 401)');
+
+    const rutas = [
+        ['POST', '/api/v1/ofertas/sync'],
+        ['POST', '/api/v1/alertas/enviar'],
+        ['POST', '/api/v1/cuenta/borrados-pendientes'],
+    ];
+
+    for (const [metodo, ruta] of rutas) {
+        try {
+            const r = await pedir(ruta, { method: metodo });
+            if (r.status === 401) ok(`${metodo} ${ruta}`);
+            else if (r.status === 503) mal(`${metodo} ${ruta}`, '503: falta configurar el token del cron');
+            else mal(`${metodo} ${ruta}`, `status ${r.status}: quedó abierto`);
+        } catch (err) {
+            mal(`${metodo} ${ruta}`, err.message);
+        }
+    }
+}
+
+// ── 4. El buscador en vivo sigue andando (respaldo) ─────────────────────
+async function respaldo() {
+    grupo('Buscador en vivo (respaldo cuando la base no responde)');
+
+    try {
+        const r = await pedir('/api/v1/jobs/search?q=nurse&location=de');
+        if (r.status === 200 && r.json) ok('GET /jobs/search', `${r.json.total ?? 0} resultados`);
+        else mal('GET /jobs/search', `status ${r.status}`);
+    } catch (err) {
+        mal('GET /jobs/search', err.message);
+    }
+}
+
+// ── 5. Páginas nuevas ───────────────────────────────────────────────────
+async function nuevas() {
+    grupo('Páginas nuevas');
+
+    for (const ruta of ['/alertas.html', '/portal-empresa.html']) {
+        try {
+            const r = await pedir(ruta);
+            if (r.status === 200 && /<html/i.test(r.texto)) ok(`${ruta} responde`);
+            else mal(`${ruta} responde`, `status ${r.status}`);
+        } catch (err) {
+            mal(`${ruta} responde`, err.message);
+        }
+    }
+}
+
+// ── Ejecutar ────────────────────────────────────────────────────────────
+console.log(`Verificando ${BASE}`);
+console.log('(Render en plan gratuito tarda ~50 s en despertar: si algo da timeout, reintentá)');
+
+await estaticos();
+await ofertas();
+await cronCerrado();
+await respaldo();
+await nuevas();
+
+console.log(`\n${'─'.repeat(50)}`);
+console.log(`${pasadas} pasadas · ${fallas} fallas`);
+
+if (fallas > 0) {
+    console.log('\nSi "admin.html sin widget externo" o "resultados usa la base propia" fallan,');
+    console.log('el push no llegó a producción: Render puede tardar unos minutos.');
+    if (fallas > 0) console.log('Si /ofertas da 503, falta aplicar la migración o SUPABASE_SECRET_KEY.');
+    process.exit(1);
+}
+
+console.log('\nTodo en orden.');
