@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alertas de ofertas | PuentesGlobales</title>
+  <link rel="stylesheet" href="fonts.css">
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="marca.js"></script>
+  <script src="auth-gate.js"></script>
+  <style>
+    :root { --brand-blue:#2563eb; --tinta:#0f172a; --gris:#64748b; --borde:#e2e8f0; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:var(--tinta); background:#f8fafc; }
+    nav { display:flex; justify-content:space-between; align-items:center; padding:0.9rem 1.25rem; background:#fff; border-bottom:1px solid var(--borde); }
+    nav a { color:var(--brand-blue); text-decoration:none; font-weight:600; font-size:0.92rem; }
+    nav .logo { font-weight:800; color:var(--tinta); }
+    main { max-width:760px; margin:0 auto; padding:1.75rem 1.25rem 4rem; }
+    h1 { font-size:1.6rem; margin:0 0 0.35rem; }
+    .sub { color:var(--gris); font-size:0.92rem; margin:0 0 1.5rem; line-height:1.5; }
+    .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:1.25rem; margin-bottom:1rem; }
+    label { display:block; font-size:0.82rem; font-weight:700; margin-bottom:0.3rem; }
+    input, select { width:100%; box-sizing:border-box; padding:0.6rem 0.7rem; border:1px solid var(--borde); border-radius:10px; font:inherit; background:#fff; }
+    .fila { display:grid; gap:0.9rem; grid-template-columns:1fr 1fr; margin-bottom:0.9rem; }
+    @media (max-width:600px) { .fila { grid-template-columns:1fr; } }
+    button { background:var(--brand-blue); color:#fff; border:none; border-radius:10px; padding:0.7rem 1.2rem; font-weight:700; font:inherit; cursor:pointer; }
+    button.secundario { background:#fff; color:#b91c1c; border:1px solid #fecaca; padding:0.4rem 0.7rem; font-size:0.82rem; }
+    .aviso { border-radius:10px; padding:0.8rem 0.9rem; font-size:0.88rem; margin-bottom:1rem; line-height:1.45; }
+    .aviso.ok { background:#ecfdf5; color:#065f46; }
+    .aviso.error { background:#fef2f2; color:#991b1b; }
+    .aviso.info { background:#eff6ff; color:#1e40af; }
+    .alerta { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+    .alerta .datos { font-size:0.88rem; color:var(--gris); line-height:1.5; }
+    .alerta .datos b { color:var(--tinta); }
+    code { background:#f1f5f9; padding:0.1rem 0.3rem; border-radius:4px; font-size:0.82rem; word-break:break-all; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo" data-marca="nombre">PuentesGlobales</a>
+  <a href="index.html">← Volver al inicio</a>
+</nav>
+
+<main id="raiz">
+  <h1>Alertas de ofertas</h1>
+  <p class="sub">Elegí qué buscás y te mandamos un resumen con las ofertas nuevas. Nunca repetimos una oferta que ya te mandamos.</p>
+
+  <div id="mensajes"></div>
+
+  <div class="tarjeta">
+    <div class="fila">
+      <div>
+        <label for="email">Tu email</label>
+        <input id="email" type="email" placeholder="vos@ejemplo.com" autocomplete="email">
+      </div>
+      <div>
+        <label for="frecuencia">Cada cuánto</label>
+        <select id="frecuencia">
+          <option value="semanal">Una vez por semana</option>
+          <option value="diaria">Todos los días</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila">
+      <div>
+        <label for="pais">País de destino</label>
+        <select id="pais">
+          <option value="">Cualquier país</option>
+          <option value="de">Alemania</option>
+          <option value="at">Austria</option>
+          <option value="ch">Suiza</option>
+          <option value="es">España</option>
+          <option value="fr">Francia</option>
+          <option value="nl">Países Bajos</option>
+          <option value="ie">Irlanda</option>
+          <option value="gb">Reino Unido</option>
+          <option value="it">Italia</option>
+          <option value="pl">Polonia</option>
+          <option value="remoto">Remoto</option>
+        </select>
+      </div>
+      <div>
+        <label for="q">Profesión o palabra clave</label>
+        <input id="q" type="text" placeholder="enfermero, desarrollador…" maxlength="100">
+      </div>
+    </div>
+    <div class="fila">
+      <div>
+        <label for="contrato">Tipo de contrato</label>
+        <select id="contrato">
+          <option value="">Cualquiera</option>
+          <option value="full_time">Tiempo completo</option>
+          <option value="part_time">Medio tiempo</option>
+        </select>
+      </div>
+      <div>
+        <label for="visa">Visa</label>
+        <select id="visa">
+          <option value="">Cualquiera</option>
+          <option value="1">Solo con patrocinio explícito</option>
+        </select>
+      </div>
+    </div>
+    <button id="crear" type="button">Crear alerta</button>
+  </div>
+
+  <h2 style="font-size:1.1rem; margin:1.75rem 0 0.75rem;">Tus alertas</h2>
+  <div id="lista"><p class="sub">Cargando…</p></div>
+</main>
+
+<script>
+(function () {
+  const raiz = document.getElementById('raiz');
+  const mensajes = document.getElementById('mensajes');
+  const lista = document.getElementById('lista');
+
+  /** Crea un elemento y le pone el contenido como texto, nunca como HTML. */
+  function h(tag, props, ...hijos) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'text') n.textContent = v;
+      else if (k === 'class') n.className = v;
+      else n.setAttribute(k, v);
+    }
+    for (const hijo of hijos) if (hijo) n.append(hijo);
+    return n;
+  }
+
+  function aviso(tipo, texto) {
+    mensajes.replaceChildren(h('div', { class: `aviso ${tipo}`, text: texto }));
+  }
+
+  async function api(ruta, opciones = {}) {
+    const token = await window.PG_AUTH.getToken();
+    const res = await fetch(`/api/v1/alertas${ruta}`, {
+      ...opciones,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(opciones.headers || {})
+      }
+    });
+    let cuerpo = {};
+    try { cuerpo = await res.json(); } catch (_) { /* respuesta sin JSON */ }
+    return { ok: res.ok, status: res.status, cuerpo };
+  }
+
+  function describir(filtros) {
+    const partes = [];
+    if (filtros.pais) partes.push(`País: ${filtros.pais}`);
+    if (filtros.q) partes.push(`Busca: ${filtros.q}`);
+    if (filtros.contrato) partes.push(filtros.contrato === 'full_time' ? 'Tiempo completo' : 'Medio tiempo');
+    if (filtros.visa) partes.push('Con patrocinio de visa');
+    return partes.length ? partes.join(' · ') : 'Sin filtros';
+  }
+
+  async function cargar() {
+    const { ok, cuerpo } = await api('');
+    if (!ok) {
+      lista.replaceChildren(h('p', { class: 'sub', text: cuerpo.error || 'No pudimos leer tus alertas.' }));
+      return;
+    }
+    const alertas = cuerpo.alertas || [];
+    if (!alertas.length) {
+      lista.replaceChildren(h('p', { class: 'sub', text: 'Todavía no tenés alertas. Creá la primera arriba.' }));
+      return;
+    }
+    lista.replaceChildren(...alertas.map(renderAlerta));
+  }
+
+  function renderAlerta(a) {
+    const pendiente = !a.confirmada_at;
+    const datos = h('div', { class: 'datos' },
+      h('div', {}, h('b', { text: a.email })),
+      h('div', { text: describir(a.filtros || {}) }),
+      h('div', { text: a.frecuencia === 'diaria' ? 'Todos los días' : 'Una vez por semana' }),
+      pendiente ? h('div', { text: '⚠ Sin confirmar: abrí el enlace del mail.' }) : null
+    );
+
+    const baja = h('button', { class: 'secundario', type: 'button', text: 'Dar de baja' });
+    baja.addEventListener('click', async () => {
+      baja.disabled = true;
+      const r = await api(`/${a.id}`, { method: 'DELETE' });
+      if (r.ok) { aviso('ok', 'Alerta dada de baja.'); cargar(); }
+      else { aviso('error', r.cuerpo.error || 'No pudimos darla de baja.'); baja.disabled = false; }
+    });
+
+    return h('div', { class: 'tarjeta alerta' }, datos, baja);
+  }
+
+  document.getElementById('crear').addEventListener('click', async () => {
+    const btn = document.getElementById('crear');
+    btn.disabled = true;
+
+    const filtros = {};
+    const pais = document.getElementById('pais').value;
+    const q = document.getElementById('q').value.trim();
+    const contrato = document.getElementById('contrato').value;
+    const visa = document.getElementById('visa').value;
+    if (pais) filtros.pais = pais;
+    if (q) filtros.q = q;
+    if (contrato) filtros.contrato = contrato;
+    if (visa) filtros.visa = true;
+
+    const r = await api('', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('email').value.trim(),
+        frecuencia: document.getElementById('frecuencia').value,
+        filtros
+      })
+    });
+
+    btn.disabled = false;
+
+    if (!r.ok) { aviso('error', r.cuerpo.error || 'No pudimos crear la alerta.'); return; }
+
+    if (r.cuerpo.confirmacion_enviada) {
+      aviso('ok', 'Te mandamos un mail para confirmar la alerta. Revisá spam si no llega.');
+    } else {
+      // Mismo patrón que el resto del sitio cuando falta el dominio verificado:
+      // se muestra el enlace para que el usuario confirme a mano.
+      const caja = h('div', { class: 'aviso info' },
+        h('div', { text: 'Todavía no podemos mandar mails automáticos. Confirmá tu alerta con este enlace:' }),
+        h('div', {}, h('code', { text: r.cuerpo.enlace_confirmacion || '' }))
+      );
+      mensajes.replaceChildren(caja);
+    }
+    cargar();
+  });
+
+  (async function inicio() {
+    try {
+      await window.PG_AUTH.requireAuth();
+      document.getElementById('email').value = '';
+      await cargar();
+    } catch (err) {
+      console.error('No se pudo iniciar la página de alertas:', err && err.message);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
