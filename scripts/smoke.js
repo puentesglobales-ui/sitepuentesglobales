@@ -18,6 +18,7 @@ const BASE = (process.argv[2] || 'https://sitepuentesglobales.onrender.com').rep
 
 let fallas = 0;
 let pasadas = 0;
+let pendientes = 0;
 
 const ok = (nombre, detalle = '') => {
     pasadas++;
@@ -26,6 +27,11 @@ const ok = (nombre, detalle = '') => {
 const mal = (nombre, motivo) => {
     fallas++;
     console.log(`  ✖ ${nombre} — ${motivo}`);
+};
+/** Algo que falta configurar pero que funciona como debe mientras tanto. */
+const pend = (nombre, motivo) => {
+    pendientes++;
+    console.log(`  ○ ${nombre} — ${motivo}`);
 };
 
 async function pedir(ruta, opciones = {}) {
@@ -38,6 +44,20 @@ async function pedir(ruta, opciones = {}) {
 
 function grupo(titulo) {
     console.log(`\n${titulo}`);
+}
+
+/**
+ * Quita comentarios antes de buscar texto.
+ *
+ * Sin esto, el chequeo del widget falla por un comentario que EXPLICA la regla
+ * que se está verificando — exactamente el problema que ya tuvimos en los tests
+ * unitarios. Un chequeo que falla por la prosa no sirve.
+ */
+function sinComentarios(texto) {
+    return String(texto ?? '')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^[ \t]*\/\/.*$/gm, '');
 }
 
 // ── 1. Estáticos ────────────────────────────────────────────────────────
@@ -60,13 +80,14 @@ async function estaticos() {
     // real, buscando un marcador que solo está en admin.html.
     try {
         const r = await pedir('/admin.html');
-        const esLaPaginaReal = r.texto.includes('toast-container');
+        const limpio = sinComentarios(r.texto);
+        const esLaPaginaReal = limpio.includes('toast-container');
         if (r.status !== 200) {
             mal('admin.html responde', `status ${r.status}`);
         } else if (!esLaPaginaReal) {
             mal('admin.html es la página real', 'no aparece el marcador esperado: puede ser un redirect al login, así que el chequeo del widget no probaría nada');
-        } else if (/whatsapp-fullstack/.test(r.texto)) {
-            mal('admin.html sin widget externo', 'todavía lo menciona: el fix NO está desplegado');
+        } else if (/whatsapp-fullstack/.test(limpio)) {
+            mal('admin.html sin widget externo', 'lo carga de verdad (no solo en un comentario): el fix NO está desplegado');
         } else {
             ok('admin.html sin widget externo');
         }
@@ -74,12 +95,18 @@ async function estaticos() {
         mal('admin.html responde', err.message);
     }
 
-    // La UI nueva: si no aparece /api/v1/ofertas, el build es viejo.
+    // La UI nueva: se busca un marcador que SOLO existe en la versión nueva.
+    // Buscar "/api/v1/ofertas" no servía: la URL se arma con una variable
+    // (`${apiBase}/ofertas`), así que esa cadena no aparece nunca en el archivo.
     try {
         const r = await pedir('/search-results.html');
-        if (r.status !== 200) mal('search-results.html responde', `status ${r.status}`);
-        else if (!r.texto.includes('/api/v1/ofertas')) mal('resultados usa la base propia', 'no menciona /api/v1/ofertas: el build es viejo');
-        else ok('resultados usa la base propia');
+        if (r.status !== 200) {
+            mal('search-results.html responde', `status ${r.status}`);
+        } else if (!r.texto.includes('id="f-visa"')) {
+            mal('resultados con filtros nuevos', 'no aparece el filtro de visa: el build es viejo');
+        } else {
+            ok('resultados con filtros nuevos');
+        }
     } catch (err) {
         mal('search-results.html responde', err.message);
     }
@@ -128,7 +155,9 @@ async function cronCerrado() {
         try {
             const r = await pedir(ruta, { method: metodo });
             if (r.status === 401) ok(`${metodo} ${ruta}`);
-            else if (r.status === 503) mal(`${metodo} ${ruta}`, '503: falta configurar el token del cron');
+            // 503 = cerrado porque falta el token. Es el comportamiento correcto:
+            // el endpoint NO está abierto. Falta configurarlo para que el cron ande.
+            else if (r.status === 503) pend(`${metodo} ${ruta}`, 'cerrado, pero falta OFERTAS_SYNC_TOKEN');
             else mal(`${metodo} ${ruta}`, `status ${r.status}: quedó abierto`);
         } catch (err) {
             mal(`${metodo} ${ruta}`, err.message);
@@ -205,13 +234,19 @@ await cv();
 await nuevas();
 
 console.log(`\n${'─'.repeat(50)}`);
-console.log(`${pasadas} pasadas · ${fallas} fallas`);
+console.log(`${pasadas} pasadas · ${fallas} fallas · ${pendientes} pendientes`);
+
+if (pendientes > 0) {
+    console.log('\nPENDIENTES (no están rotos, falta configurarlos):');
+    console.log('  · OFERTAS_SYNC_TOKEN en Render → activa el sync de ofertas, los resúmenes de alertas y el reintento de borrados.');
+    console.log('  · GEMINI_API_KEY u OPENAI_API_KEY → activa el CV adaptado. El escáner ATS ya funciona sin esto.');
+}
 
 if (fallas > 0) {
-    console.log('\nSi "admin.html sin widget externo" o "resultados usa la base propia" fallan,');
+    console.log('\nSi "admin.html sin widget externo" o "resultados con filtros nuevos" fallan,');
     console.log('el push no llegó a producción: Render puede tardar unos minutos.');
-    if (fallas > 0) console.log('Si /ofertas da 503, falta aplicar la migración o SUPABASE_SECRET_KEY.');
+    console.log('Si /ofertas da 503, falta SUPABASE_SECRET_KEY.');
     process.exit(1);
 }
 
-console.log('\nTodo en orden.');
+console.log('\nTodo lo desplegado responde bien.');
