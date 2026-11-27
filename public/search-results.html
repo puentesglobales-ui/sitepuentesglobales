@@ -16,15 +16,25 @@
         .job-card { background: white; padding: 2rem; border-radius: 20px; margin-bottom: 1.25rem; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; }
         .job-card:hover { border-color: var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,0.04); }
         .job-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; }
-        .job-meta { display: flex; gap: 1.25rem; color: #64748b; font-size: 0.9rem; margin-top: 0.5rem; }
+        .job-meta { display: flex; flex-wrap: wrap; gap: 1rem; color: #64748b; font-size: 0.9rem; margin-top: 0.5rem; }
         .btn-apply { padding: 0.75rem 1.5rem; background: var(--accent); color: white; border-radius: 100px; text-decoration: none; font-weight: 700; font-size: 0.95rem; }
-        .search-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 2rem; }
+        .search-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem; }
         .search-bar input, .search-bar select { padding: 0.75rem 1rem; border: 1.5px solid var(--border); border-radius: 100px; font-family: inherit; font-size: 0.95rem; background: white; }
-        .search-bar input { flex: 1 1 260px; min-width: 0; }
+        .search-bar input[type="text"] { flex: 1 1 260px; min-width: 0; }
         .search-bar button { border: none; cursor: pointer; font-family: inherit; }
+        .filtros { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 2rem; font-size: 0.9rem; color: #475569; }
+        .filtros label { display: inline-flex; align-items: center; gap: 0.35rem; background: white; border: 1.5px solid var(--border); border-radius: 100px; padding: 0.45rem 0.9rem; cursor: pointer; }
+        .filtros input[type="checkbox"] { accent-color: var(--accent); }
         .interp { background: #eff6ff; color: #1e3a8a; border-radius: 12px; padding: 0.6rem 0.9rem; font-size: 0.92rem; margin-bottom: 0.5rem; }
         .job-desc { color: #475569; font-size: 0.95rem; margin-top: 0.4rem; }
         .job-source { color: var(--accent); }
+        .etiqueta { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 100px; margin-left: 0.4rem; }
+        .etiqueta.visa-ok { background: #ecfdf5; color: #047857; }
+        .etiqueta.visa-menciona { background: #fefce8; color: #a16207; }
+        .etiqueta.remoto { background: #eff6ff; color: #1d4ed8; }
+        .mas { display: block; text-align: center; margin-top: 1rem; font-weight: 700; text-decoration: none; color: var(--accent); }
+        .aviso { text-align: center; padding: 3rem; color: #64748b; }
+        .aviso.error { color: #ef4444; font-weight: 700; }
         @media (max-width: 768px) {
             .job-card { flex-direction: column; align-items: flex-start; gap: 1rem; }
             .btn-apply { width: 100%; text-align: center; }
@@ -42,24 +52,36 @@
     </nav>
 
     <div class="container">
-        <form id="search-form" class="search-bar">
-            <input type="text" id="f-q" name="q" placeholder="Profesión o puesto, en español: niñera, enfermera, chofer…" aria-label="Profesión o puesto">
-            <select id="f-country" name="country" aria-label="Destino">
-                <option value="">🌍 Todos los destinos</option>
-                <option value="es">🇪🇸 España</option>
-                <option value="de">🇩🇪 Alemania</option>
-                <option value="at">🇦🇹 Austria</option>
-                <option value="ch">🇨🇭 Suiza</option>
-                <option value="gb">🇬🇧 Reino Unido</option>
-                <option value="ie">🇮🇪 Irlanda</option>
-                <option value="nl">🇳🇱 Países Bajos</option>
-                <option value="be">🇧🇪 Bélgica</option>
-                <option value="fr">🇫🇷 Francia</option>
-                <option value="it">🇮🇹 Italia</option>
-                <option value="pl">🇵🇱 Polonia</option>
-                <option value="remoto">🌐 100% Remoto</option>
-            </select>
-            <button type="submit" class="btn-apply">Buscar</button>
+        <form id="search-form">
+            <div class="search-bar">
+                <input type="text" id="f-q" name="q" placeholder="Profesión o puesto, en español: niñera, enfermera, chofer…" aria-label="Profesión o puesto">
+                <select id="f-country" name="country" aria-label="Destino">
+                    <option value="">🌍 Todos los destinos</option>
+                    <option value="es">🇪🇸 España</option>
+                    <option value="de">🇩🇪 Alemania</option>
+                    <option value="at">🇦🇹 Austria</option>
+                    <option value="ch">🇨🇭 Suiza</option>
+                    <option value="gb">🇬🇧 Reino Unido</option>
+                    <option value="ie">🇮🇪 Irlanda</option>
+                    <option value="nl">🇳🇱 Países Bajos</option>
+                    <option value="be">🇧🇪 Bélgica</option>
+                    <option value="fr">🇫🇷 Francia</option>
+                    <option value="it">🇮🇹 Italia</option>
+                    <option value="pl">🇵🇱 Polonia</option>
+                    <option value="remoto">🌐 100% Remoto</option>
+                </select>
+                <button type="submit" class="btn-apply">Buscar</button>
+            </div>
+
+            <div class="filtros">
+                <label><input type="checkbox" id="f-remoto"> Solo remoto</label>
+                <label><input type="checkbox" id="f-visa"> Patrocina visa</label>
+                <select id="f-contrato" style="padding:0.45rem 0.9rem; border:1.5px solid var(--border); border-radius:100px; background:#fff; font-family:inherit; font-size:0.9rem;">
+                    <option value="">Cualquier contrato</option>
+                    <option value="full_time">Tiempo completo</option>
+                    <option value="part_time">Medio tiempo</option>
+                </select>
+            </div>
         </form>
 
         <h1 id="search-title" style="font-weight: 800; margin-bottom: 0.5rem">Buscando empleos...</h1>
@@ -67,11 +89,12 @@
         <p id="search-count" style="color: #64748b; margin-bottom: 2rem"></p>
 
         <div id="jobs-list">
-            <p style="color: #64748b; text-align: center; padding: 3rem">Cargando empleos en tiempo real desde el servidor de Render...</p>
+            <p class="aviso">Cargando empleos…</p>
         </div>
     </div>
 
     <script>
+        // ── Utilidades ────────────────────────────────────────────────────
         function el(tag, attrs = {}, text) {
             const n = document.createElement(tag);
             for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
@@ -84,74 +107,182 @@
             try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : null; } catch { return null; }
         }
 
+        // La base propia devuelve nombres en español (titulo, empresa) y el
+        // buscador en vivo devuelve los del adaptador (title, company).
+        // Se acepta cualquiera de los dos: así la página no se rompe según de
+        // dónde vengan los datos.
+        function normalizar(o) {
+            return {
+                titulo: o.titulo || o.title || 'Oferta de empleo',
+                empresa: o.empresa || o.company || '',
+                ubicacion: o.ubicacion || o.location || '',
+                descripcion: o.descripcion || o.description || '',
+                url: o.url || '',
+                fuente: o.fuente || o.source || '',
+                remoto: o.remoto === true,
+                visa: o.visa_patrocinio === true,
+                visaConfianza: Number(o.visa_confianza || 0),
+            };
+        }
+
         function tarjeta(j) {
             const card = el('div', { class: 'job-card' });
             const info = el('div');
-            info.append(el('div', { class: 'job-title' }, j.title || 'Oferta de empleo'));
-            if (j.description) info.append(el('p', { class: 'job-desc' }, j.description));
+
+            const titulo = el('div', { class: 'job-title' }, j.titulo);
+            if (j.remoto) titulo.append(el('span', { class: 'etiqueta remoto' }, 'Remoto'));
+            // La visa se nombra según la confianza: no se afirma "patrocina"
+            // cuando el aviso solo la menciona.
+            if (j.visa) {
+                if (j.visaConfianza >= 0.9) titulo.append(el('span', { class: 'etiqueta visa-ok' }, 'Patrocina visa'));
+                else titulo.append(el('span', { class: 'etiqueta visa-menciona' }, 'Menciona visa'));
+            }
+            info.append(titulo);
+
+            if (j.descripcion) info.append(el('p', { class: 'job-desc' }, j.descripcion));
+
             const meta = el('div', { class: 'job-meta' });
-            meta.append(el('span', {}, `🏢 ${j.company || '—'}`), el('span', {}, `📍 ${j.location || '—'}`), el('span', { class: 'job-source' }, `🔗 ${j.source || ''}`));
+            meta.append(el('span', {}, `🏢 ${j.empresa || '—'}`), el('span', {}, `📍 ${j.ubicacion || '—'}`));
+            if (j.fuente) meta.append(el('span', { class: 'job-source' }, `🔗 ${j.fuente}`));
             info.append(meta);
+
             card.append(info);
+
             const url = urlSegura(j.url);
             if (url) card.append(el('a', { href: url, target: '_blank', rel: 'noopener', class: 'btn-apply' }, 'Ver Oferta'));
             return card;
         }
 
-        async function fetchJobs() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const q = urlParams.get('q') || urlParams.get('profession') || '';
-            const location = urlParams.get('country') || urlParams.get('location') || '';
-            document.getElementById('f-q').value = q;
-            const sel = document.getElementById('f-country');
-            if ([...sel.options].some(o => o.value === location)) sel.value = location;
+        function mensaje(texto, esError) {
+            const p = el('p', { class: esError ? 'aviso error' : 'aviso' }, texto);
+            document.getElementById('jobs-list').replaceChildren(p);
+        }
 
-            document.getElementById('search-title').textContent = q
-                ? `Resultados para "${q}"`
+        // ── Parámetros ────────────────────────────────────────────────────
+        function leerParametros() {
+            const p = new URLSearchParams(window.location.search);
+            const country = p.get('country') || p.get('location') || '';
+            return {
+                q: p.get('q') || p.get('profession') || '',
+                country,
+                contrato: p.get('contrato') || '',
+                // El destino "remoto" no es un país: se traduce a su filtro.
+                remoto: p.get('remoto') === '1' || country === 'remoto',
+                visa: p.get('visa') === '1',
+                pagina: Math.max(1, Number.parseInt(p.get('pagina'), 10) || 1),
+            };
+        }
+
+        function pintarFormulario(f) {
+            document.getElementById('f-q').value = f.q;
+            const sel = document.getElementById('f-country');
+            if ([...sel.options].some(o => o.value === f.country)) sel.value = f.country;
+            document.getElementById('f-contrato').value = f.contrato;
+            document.getElementById('f-remoto').checked = f.remoto;
+            document.getElementById('f-visa').checked = f.visa;
+
+            document.getElementById('search-title').textContent = f.q
+                ? `Resultados para "${f.q}"`
                 : 'Oportunidades de Empleo en Europa';
+        }
+
+        // ── Búsqueda ──────────────────────────────────────────────────────
+        // Primero la base propia (rápida y con filtros). Si todavía no está
+        // disponible (503), se cae al buscador en vivo de siempre: la página
+        // funciona igual antes y después de aplicar la migración.
+        async function buscar(f) {
+            const apiBase = window.PG_CONFIG ? window.PG_CONFIG.API_BASE : '/api/v1';
+
+            const qs = new URLSearchParams();
+            if (f.q) qs.set('q', f.q);
+            if (f.country && f.country !== 'remoto') qs.set('pais', f.country);
+            if (f.contrato) qs.set('contrato', f.contrato);
+            if (f.remoto) qs.set('remoto', '1');
+            if (f.visa) qs.set('visa', '1');
+            if (f.pagina > 1) qs.set('pagina', String(f.pagina));
 
             try {
-                const apiBase = window.PG_CONFIG ? window.PG_CONFIG.API_BASE : '/api/v1';
-                const response = await fetch(`${apiBase}/jobs/search?q=${encodeURIComponent(q)}&location=${encodeURIComponent(location)}`);
-                const data = await response.json();
+                const res = await fetch(`${apiBase}/ofertas?${qs}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    return {
+                        origen: 'base',
+                        ofertas: data.ofertas || [],
+                        hayMas: data.hay_mas === true,
+                        ignorados: data.ignorados || [],
+                    };
+                }
+            } catch (_) {
+                // Cae al buscador en vivo.
+            }
 
-                const interp = data.interpretacion;
-                const interpEl = document.getElementById('search-interp');
-                if (interp && interp.terminos && interp.terminos.length) {
-                    interpEl.textContent = `Buscamos "${interp.profesion}" en ${interp.destino}, también como: ${interp.terminos.join(', ')}.`;
-                    interpEl.hidden = false;
-                } else if (interp) {
-                    interpEl.textContent = `Destino: ${interp.destino}.`;
-                    interpEl.hidden = false;
+            const vivo = new URLSearchParams({ q: f.q, location: f.country });
+            const res = await fetch(`${apiBase}/jobs/search?${vivo}`);
+            if (!res.ok) throw new Error(`La API respondió ${res.status}`);
+            const data = await res.json();
+            return { origen: 'vivo', ofertas: data.items || [], hayMas: false, ignorados: [], interp: data.interpretacion };
+        }
+
+        async function cargar() {
+            const f = leerParametros();
+            pintarFormulario(f);
+
+            try {
+                const r = await buscar(f);
+                const lista = document.getElementById('jobs-list');
+                const items = r.ofertas.map(normalizar);
+
+                document.getElementById('search-interp').hidden = true;
+                if (r.interp && r.interp.terminos && r.interp.terminos.length) {
+                    const i = document.getElementById('search-interp');
+                    i.textContent = `Buscamos "${r.interp.profesion}" en ${r.interp.destino}, también como: ${r.interp.terminos.join(', ')}.`;
+                    i.hidden = false;
                 }
 
-                const list = document.getElementById('jobs-list');
-                if (data.success && data.items && data.items.length > 0) {
-                    document.getElementById('search-count').textContent = `Se encontraron ${data.total} empleos disponibles.`;
-                    list.replaceChildren(...data.items.map(tarjeta));
-                } else {
-                    document.getElementById('search-count').innerText = 'No se encontraron ofertas.';
-                    list.innerHTML = '<p style="text-align:center; padding:3rem; color:#64748b">No encontramos resultados para tu búsqueda. Intenta con otros términos.</p>';
+                if (!items.length) {
+                    document.getElementById('search-count').textContent = '';
+                    mensaje(r.origen === 'base'
+                        ? 'No encontramos ofertas con esos filtros. Probá con otro país o quitá algún filtro.'
+                        : 'No encontramos resultados para tu búsqueda. Intentá con otros términos.');
+                    return;
+                }
+
+                const conteo = document.getElementById('search-count');
+                const filtrosAplicados = r.ignorados.length
+                    ? ` (no se aplicaron: ${r.ignorados.join(', ')})`
+                    : '';
+                conteo.textContent = `${items.length} oferta${items.length === 1 ? '' : 's'}${r.hayMas ? ' en esta página' : ''}${filtrosAplicados}`;
+
+                lista.replaceChildren(...items.map(tarjeta));
+
+                if (r.hayMas) {
+                    const p = new URLSearchParams(window.location.search);
+                    p.set('pagina', String(f.pagina + 1));
+                    lista.append(el('a', { href: `search-results.html?${p}`, class: 'mas' }, 'Ver más ofertas →'));
                 }
             } catch (err) {
-                document.getElementById('jobs-list').innerHTML = `
-                    <div style="text-align:center; padding:3rem; color:#ef4444">
-                        <p style="font-weight:700; font-size:1.2rem">Error al conectar con la API del servidor.</p>
-                    </div>
-                `;
+                console.error('Error al buscar ofertas:', err && err.message);
+                mensaje('Error al conectar con la API del servidor. Probá de nuevo en unos minutos.', true);
             }
         }
 
         document.getElementById('search-form').addEventListener('submit', e => {
             e.preventDefault();
-            const params = new URLSearchParams({ q: document.getElementById('f-q').value.trim(), country: document.getElementById('f-country').value });
-            window.location.href = `search-results.html?${params}`;
+            const p = new URLSearchParams();
+            const q = document.getElementById('f-q').value.trim();
+            const country = document.getElementById('f-country').value;
+            const contrato = document.getElementById('f-contrato').value;
+            if (q) p.set('q', q);
+            if (country) p.set('country', country);
+            if (contrato) p.set('contrato', contrato);
+            if (document.getElementById('f-remoto').checked) p.set('remoto', '1');
+            if (document.getElementById('f-visa').checked) p.set('visa', '1');
+            window.location.href = `search-results.html?${p}`;
         });
 
-        PG_AUTH.requireAuth().then(fetchJobs);
+        PG_AUTH.requireAuth().then(cargar);
     </script>
 
-    <!-- 🤖 Bot IA en tu Web — powered by ALEX IO -->
     <script src="alex-widget.js"></script>
 </body>
 </html>
