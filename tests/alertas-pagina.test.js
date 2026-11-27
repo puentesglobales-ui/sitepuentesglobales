@@ -8,10 +8,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sinComentarios } from './helpers/texto.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGINA = path.join(ROOT, 'public', 'alertas.html');
-const html = fs.readFileSync(PAGINA, 'utf8');
+// Sin comentarios: un comentario que menciona una regla no debe hacer fallar
+// el test que verifica esa regla.
+const html = sinComentarios(fs.readFileSync(PAGINA, 'utf8'));
 
 test('la página de alertas existe y carga el gate de sesión', () => {
     assert.match(html, /auth-gate\.js/);

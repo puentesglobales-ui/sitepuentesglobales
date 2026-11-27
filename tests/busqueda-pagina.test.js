@@ -10,9 +10,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sinComentarios } from './helpers/texto.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const html = fs.readFileSync(path.join(ROOT, 'public', 'search-results.html'), 'utf8');
+const html = sinComentarios(fs.readFileSync(path.join(ROOT, 'public', 'search-results.html'), 'utf8'));
 
 test('usa la base propia de ofertas', () => {
     assert.match(html, /\/ofertas\?/);

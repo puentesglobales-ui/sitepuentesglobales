@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sinComentarios } from './helpers/texto.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -36,10 +37,18 @@ function htmls() {
 
 function recursosDe(html) {
     const salida = [];
+    // Sin comentarios: un <script> comentado NO se descarga, así que no debe
+    // hacer fallar el test. Y un comentario que menciona un dominio tampoco.
+    const limpio = sinComentarios(html);
     for (const re of [ETIQUETAS_QUE_DESCARGAN, LINK_QUE_DESCARGAN, CSS_URL]) {
-        for (const m of html.matchAll(re)) salida.push(m[1].trim());
+        for (const m of limpio.matchAll(re)) salida.push(m[1].trim());
     }
     return salida;
+}
+
+/** Lee una página sin comentarios. */
+function leer(archivo) {
+    return sinComentarios(fs.readFileSync(path.join(PUBLIC, archivo), 'utf8'));
 }
 
 function hostDe(url) {
@@ -56,7 +65,7 @@ function hostDe(url) {
 test('ninguna página descarga un recurso de un host externo', () => {
     const violaciones = [];
     for (const archivo of htmls()) {
-        const html = fs.readFileSync(path.join(PUBLIC, archivo), 'utf8');
+        const html = leer(archivo);
         for (const recurso of recursosDe(html)) {
             const host = hostDe(recurso);
             if (!host) continue;
@@ -72,14 +81,14 @@ test('la lista blanca está vacía: hoy ninguna página carga nada externo', () 
 });
 
 test('admin.html no carga ningún script de terceros (el panel es lo más sensible)', () => {
-    const html = fs.readFileSync(path.join(PUBLIC, 'admin.html'), 'utf8');
+    const html = leer('admin.html');
     const externos = recursosDe(html).map(hostDe).filter(Boolean);
     assert.deepEqual(externos, [], `admin.html descarga hosts externos: ${externos.join(', ')}`);
     assert.doesNotMatch(html, /whatsapp-fullstack/, 'admin.html sigue mencionando el widget externo');
 });
 
 test('index.html carga el widget SOLO por consentimiento, no al abrir', () => {
-    const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+    const html = leer('index.html');
     // Debe existir el botón de consentimiento…
     assert.match(html, /id="chat-consent-btn"/, 'falta el botón de consentimiento del chat');
     // …y la URL del widget debe aparecer en una asignación de JS, no en un src= de HTML.
@@ -91,14 +100,14 @@ test('las páginas que usan el widget local NO cargan el externo', () => {
     for (const archivo of ['ats-scanner.html', 'planes-saas.html', 'search-results.html']) {
         const p = path.join(PUBLIC, archivo);
         if (!fs.existsSync(p)) continue;
-        assert.doesNotMatch(fs.readFileSync(p, 'utf8'), /whatsapp-fullstack/, `${archivo} carga el widget externo`);
+        assert.doesNotMatch(sinComentarios(fs.readFileSync(p, 'utf8')), /whatsapp-fullstack/, `${archivo} carga el widget externo`);
     }
 });
 
 test('no quedan fuentes ni scripts de los CDNs que se reemplazaron', () => {
     const PROHIBIDOS = /fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/i;
     for (const f of fs.readdirSync(PUBLIC).filter(f => /\.(html|js|css)$/.test(f))) {
-        assert.doesNotMatch(fs.readFileSync(path.join(PUBLIC, f), 'utf8'), PROHIBIDOS, f);
+        assert.doesNotMatch(sinComentarios(fs.readFileSync(path.join(PUBLIC, f), 'utf8')), PROHIBIDOS, f);
     }
 });
 
