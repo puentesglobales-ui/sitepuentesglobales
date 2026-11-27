@@ -149,7 +149,36 @@ async function respaldo() {
     }
 }
 
-// ── 5. Páginas nuevas ───────────────────────────────────────────────────
+// ── 5. CV: el escáner ATS tiene que andar siempre ───────────────────────
+async function cv() {
+    grupo('CV');
+
+    try {
+        const r = await pedir('/api/v1/cv/estado');
+        if (r.status === 200 && r.json) {
+            ok('GET /cv/estado', `IA: ${r.json.ia ? r.json.proveedor : 'no configurada'}`);
+            if (!r.json.ia) console.log('     (el escáner ATS funciona igual; el CV adaptado no)');
+        } else {
+            mal('GET /cv/estado', `status ${r.status}`);
+        }
+    } catch (err) {
+        mal('GET /cv/estado', err.message);
+    }
+
+    try {
+        const r = await pedir('/api/v1/cv/ats', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ texto: 'texto corto de prueba' }),
+        });
+        if (r.status === 200 && r.json && typeof r.json.puntaje === 'number') ok('POST /cv/ats', `puntaje ${r.json.puntaje}`);
+        else mal('POST /cv/ats', `status ${r.status}`);
+    } catch (err) {
+        mal('POST /cv/ats', err.message);
+    }
+}
+
+// ── 6. Páginas nuevas ───────────────────────────────────────────────────
 async function nuevas() {
     grupo('Páginas nuevas');
 
@@ -172,6 +201,7 @@ await estaticos();
 await ofertas();
 await cronCerrado();
 await respaldo();
+await cv();
 await nuevas();
 
 console.log(`\n${'─'.repeat(50)}`);
