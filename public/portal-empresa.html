@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de empresa | PuentesGlobales</title>
+  <link rel="stylesheet" href="fonts.css">
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="marca.js"></script>
+  <script src="auth-gate.js"></script>
+  <style>
+    :root { --brand-blue:#2563eb; --tinta:#0f172a; --gris:#64748b; --borde:#e2e8f0; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:var(--tinta); background:#f8fafc; }
+    nav { display:flex; justify-content:space-between; align-items:center; padding:0.9rem 1.25rem; background:#fff; border-bottom:1px solid var(--borde); }
+    nav a { color:var(--brand-blue); text-decoration:none; font-weight:600; font-size:0.92rem; }
+    nav .logo { font-weight:800; color:var(--tinta); }
+    main { max-width:900px; margin:0 auto; padding:1.75rem 1.25rem 4rem; }
+    h1 { font-size:1.6rem; margin:0 0 0.35rem; }
+    h2 { font-size:1.1rem; margin:1.75rem 0 0.75rem; }
+    .sub { color:var(--gris); font-size:0.92rem; margin:0 0 1.25rem; line-height:1.5; }
+    .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:1.25rem; margin-bottom:1rem; }
+    label { display:block; font-size:0.82rem; font-weight:700; margin-bottom:0.3rem; }
+    input, select, textarea { width:100%; box-sizing:border-box; padding:0.6rem 0.7rem; border:1px solid var(--borde); border-radius:10px; font:inherit; background:#fff; }
+    textarea { min-height:90px; resize:vertical; }
+    .fila { display:grid; gap:0.9rem; grid-template-columns:1fr 1fr; margin-bottom:0.9rem; }
+    .fila.tres { grid-template-columns:1fr 1fr 1fr; }
+    @media (max-width:640px) { .fila, .fila.tres { grid-template-columns:1fr; } }
+    button { background:var(--brand-blue); color:#fff; border:none; border-radius:10px; padding:0.7rem 1.2rem; font-weight:700; font:inherit; cursor:pointer; }
+    button.secundario { background:#fff; color:#b91c1c; border:1px solid #fecaca; padding:0.4rem 0.7rem; font-size:0.82rem; }
+    .aviso { border-radius:10px; padding:0.8rem 0.9rem; font-size:0.88rem; margin-bottom:1rem; line-height:1.45; }
+    .aviso.ok { background:#ecfdf5; color:#065f46; }
+    .aviso.error { background:#fef2f2; color:#991b1b; }
+    .aviso.info { background:#eff6ff; color:#1e40af; }
+    .item { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; }
+    .item .datos { font-size:0.88rem; color:var(--gris); line-height:1.55; }
+    .item .datos b { color:var(--tinta); }
+    .estado { font-size:0.75rem; font-weight:700; padding:0.1rem 0.45rem; border-radius:100px; background:#f1f5f9; color:#475569; }
+    .estado.publicada { background:#ecfdf5; color:#047857; }
+    .estado.borrador { background:#fefce8; color:#a16207; }
+    .estado.cerrada { background:#f1f5f9; color:#64748b; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo" data-marca="nombre">PuentesGlobales</a>
+  <a href="index.html">← Volver al inicio</a>
+</nav>
+
+<main>
+  <h1>Panel de empresa</h1>
+  <p class="sub">
+    Publicá tus ofertas y mirá los candidatos que dieron permiso para compartir su perfil.
+    <b>Solo aparecen las personas que aceptaron compartirlo</b>: si alguien retira el permiso, deja de estar en la lista.
+  </p>
+
+  <div id="mensajes"></div>
+
+  <h2>Publicar una oferta</h2>
+  <div class="tarjeta">
+    <div class="fila">
+      <div>
+        <label for="o-titulo">Puesto</label>
+        <input id="o-titulo" type="text" maxlength="200" placeholder="Enfermero/a para residencia">
+      </div>
+      <div>
+        <label for="o-pais">País</label>
+        <select id="o-pais">
+          <option value="">—</option>
+          <option value="de">Alemania</option>
+          <option value="at">Austria</option>
+          <option value="ch">Suiza</option>
+          <option value="es">España</option>
+          <option value="fr">Francia</option>
+          <option value="nl">Países Bajos</option>
+          <option value="ie">Irlanda</option>
+          <option value="gb">Reino Unido</option>
+          <option value="it">Italia</option>
+          <option value="pl">Polonia</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila">
+      <div>
+        <label for="o-ciudad">Ciudad</label>
+        <input id="o-ciudad" type="text" maxlength="120" placeholder="Múnich">
+      </div>
+      <div>
+        <label for="o-contrato">Contrato</label>
+        <select id="o-contrato">
+          <option value="unknown">No especifica</option>
+          <option value="full_time">Tiempo completo</option>
+          <option value="part_time">Medio tiempo</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila tres">
+      <div>
+        <label for="o-min">Salario desde</label>
+        <input id="o-min" type="number" min="0" placeholder="3000">
+      </div>
+      <div>
+        <label for="o-max">Salario hasta</label>
+        <input id="o-max" type="number" min="0" placeholder="3500">
+      </div>
+      <div>
+        <label for="o-moneda">Moneda</label>
+        <select id="o-moneda">
+          <option value="">—</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="CHF">CHF</option>
+          <option value="PLN">PLN</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila">
+      <div>
+        <label for="o-remoto">Modalidad</label>
+        <select id="o-remoto">
+          <option value="no">Presencial</option>
+          <option value="si">Remoto</option>
+        </select>
+      </div>
+      <div>
+        <label for="o-estado">Estado</label>
+        <select id="o-estado">
+          <option value="publicada">Publicar ahora</option>
+          <option value="borrador">Guardar como borrador</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:0.9rem">
+      <label for="o-desc">Descripción</label>
+      <textarea id="o-desc" maxlength="8000" placeholder="Tareas, requisitos, condiciones…"></textarea>
+    </div>
+    <button id="o-crear" type="button">Guardar oferta</button>
+  </div>
+
+  <h2>Tus ofertas</h2>
+  <div id="ofertas"><p class="sub">Cargando…</p></div>
+
+  <h2>Candidatos con permiso</h2>
+  <div class="tarjeta" style="padding:1rem">
+    <div class="fila" style="margin-bottom:0.5rem">
+      <div>
+        <label for="c-pais">País de destino</label>
+        <select id="c-pais">
+          <option value="">Cualquiera</option>
+          <option value="de">Alemania</option>
+          <option value="at">Austria</option>
+          <option value="ch">Suiza</option>
+          <option value="es">España</option>
+          <option value="fr">Francia</option>
+          <option value="nl">Países Bajos</option>
+          <option value="ie">Irlanda</option>
+          <option value="gb">Reino Unido</option>
+          <option value="it">Italia</option>
+          <option value="pl">Polonia</option>
+        </select>
+      </div>
+      <div>
+        <label for="c-puesto">Puesto</label>
+        <input id="c-puesto" type="text" maxlength="60" placeholder="enfermero">
+      </div>
+    </div>
+    <button id="c-buscar" type="button">Buscar candidatos</button>
+  </div>
+  <div id="candidatos"></div>
+</main>
+
+<script>
+(function () {
+  const mensajes = document.getElementById('mensajes');
+
+  function h(tag, props, ...hijos) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'text') n.textContent = v;
+      else if (k === 'class') n.className = v;
+      else n.setAttribute(k, v);
+    }
+    for (const hijo of hijos) if (hijo) n.append(hijo);
+    return n;
+  }
+
+  function aviso(tipo, texto) {
+    mensajes.replaceChildren(h('div', { class: `aviso ${tipo}`, text: texto }));
+  }
+
+  // La organización viene en la URL. La API verifica que el usuario pertenezca:
+  // mandar otro id a mano devuelve 403.
+  const ORG = new URLSearchParams(window.location.search).get('org') || '';
+
+  async function api(ruta, opciones = {}) {
+    const token = await window.PG_AUTH.getToken();
+    const res = await fetch(`/api/v1/portal${ruta}`, {
+      ...opciones,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(opciones.headers || {})
+      }
+    });
+    let cuerpo = {};
+    try { cuerpo = await res.json(); } catch (_) { /* sin JSON */ }
+    return { ok: res.ok, status: res.status, cuerpo };
+  }
+
+  async function cargarOfertas() {
+    const cont = document.getElementById('ofertas');
+    const { ok, status, cuerpo } = await api(`/ofertas?org=${encodeURIComponent(ORG)}`);
+
+    if (status === 403) {
+      cont.replaceChildren(h('p', { class: 'sub', text: 'Tu usuario no pertenece a esta empresa.' }));
+      return;
+    }
+    if (!ok) {
+      cont.replaceChildren(h('p', { class: 'sub', text: cuerpo.error || 'No pudimos leer las ofertas.' }));
+      return;
+    }
+
+    const ofertas = cuerpo.ofertas || [];
+    if (!ofertas.length) {
+      cont.replaceChildren(h('p', { class: 'sub', text: 'Todavía no publicaste ninguna oferta.' }));
+      return;
+    }
+
+    cont.replaceChildren(...ofertas.map(o => {
+      const datos = h('div', { class: 'datos' },
+        h('div', {}, h('b', { text: o.titulo }), ' ', h('span', { class: `estado ${o.estado}`, text: o.estado })),
+        h('div', { text: [o.ciudad, o.pais].filter(Boolean).join(', ') || 'Sin ubicación' }),
+        h('div', { text: o.remoto ? 'Remoto' : 'Presencial' }),
+        h('div', { text: o.salario_min || o.salario_max ? `${o.salario_min || '—'}–${o.salario_max || '—'} ${o.moneda || ''}` : 'Sin salario publicado' })
+      );
+
+      const cerrar = h('button', { class: 'secundario', type: 'button', text: 'Cerrar' });
+      cerrar.addEventListener('click', async () => {
+        cerrar.disabled = true;
+        const r = await api(`/ofertas/${o.id}?org=${encodeURIComponent(ORG)}`, { method: 'DELETE' });
+        if (r.ok) { aviso('ok', 'Oferta cerrada.'); cargarOfertas(); }
+        else { aviso('error', r.cuerpo.error || 'No pudimos cerrarla.'); cerrar.disabled = false; }
+      });
+
+      return h('div', { class: 'tarjeta item' }, datos, cerrar);
+    }));
+  }
+
+  document.getElementById('o-crear').addEventListener('click', async () => {
+    const btn = document.getElementById('o-crear');
+    btn.disabled = true;
+
+    const cuerpo = {
+      titulo: document.getElementById('o-titulo').value.trim(),
+      descripcion: document.getElementById('o-desc').value.trim(),
+      pais: document.getElementById('o-pais').value,
+      ciudad: document.getElementById('o-ciudad').value.trim(),
+      contrato_tiempo: document.getElementById('o-contrato').value,
+      remoto: document.getElementById('o-remoto').value === 'si',
+      estado: document.getElementById('o-estado').value,
+    };
+
+    const min = document.getElementById('o-min').value;
+    const max = document.getElementById('o-max').value;
+    const moneda = document.getElementById('o-moneda').value;
+    if (min) cuerpo.salario_min = Number(min);
+    if (max) cuerpo.salario_max = Number(max);
+    if (moneda) cuerpo.moneda = moneda;
+
+    const r = await api(`/ofertas?org=${encodeURIComponent(ORG)}`, { method: 'POST', body: JSON.stringify(cuerpo) });
+    btn.disabled = false;
+
+    if (!r.ok) { aviso('error', r.cuerpo.error || 'No pudimos guardar la oferta.'); return; }
+
+    aviso('ok', cuerpo.estado === 'publicada' ? 'Oferta publicada: ya aparece en la búsqueda.' : 'Oferta guardada como borrador.');
+    document.getElementById('o-titulo').value = '';
+    document.getElementById('o-desc').value = '';
+    cargarOfertas();
+  });
+
+  document.getElementById('c-buscar').addEventListener('click', async () => {
+    const cont = document.getElementById('candidatos');
+    const pais = document.getElementById('c-pais').value;
+    const puesto = document.getElementById('c-puesto').value.trim();
+
+    const qs = new URLSearchParams({ org: ORG });
+    if (pais) qs.set('pais', pais);
+    if (puesto) qs.set('puesto', puesto);
+
+    cont.replaceChildren(h('p', { class: 'sub', text: 'Buscando…' }));
+    const { ok, status, cuerpo } = await api(`/candidatos?${qs}`);
+
+    if (status === 403) {
+      cont.replaceChildren(h('p', { class: 'sub', text: 'Tu usuario no pertenece a esta empresa.' }));
+      return;
+    }
+    if (!ok) {
+      cont.replaceChildren(h('p', { class: 'sub', text: cuerpo.error || 'No pudimos buscar candidatos.' }));
+      return;
+    }
+
+    const lista = cuerpo.candidatos || [];
+    if (!lista.length) {
+      cont.replaceChildren(h('p', { class: 'aviso info', text: 'No hay candidatos con permiso que coincidan. Recordá que solo aparecen quienes aceptaron compartir su perfil.' }));
+      return;
+    }
+
+    cont.replaceChildren(...lista.map(c => {
+      const idiomas = Array.isArray(c.idiomas) ? c.idiomas.map(i => i.idioma || i).filter(Boolean).join(', ') : '';
+      const paises = Array.isArray(c.paises) ? c.paises.join(', ') : '';
+      return h('div', { class: 'tarjeta' },
+        h('div', { class: 'datos' },
+          h('div', {}, h('b', { text: c.puesto || 'Sin puesto declarado' })),
+          paises ? h('div', { text: `Destinos: ${paises}` }) : null,
+          c.experiencia_puesto ? h('div', { text: `Experiencia: ${c.experiencia_puesto}` }) : null,
+          idiomas ? h('div', { text: `Idiomas: ${idiomas}` }) : null,
+          c.resumen ? h('div', { text: c.resumen }) : null
+        )
+      );
+    }));
+  });
+
+  (async function inicio() {
+    await window.PG_AUTH.requireAuth();
+    if (!ORG) {
+      aviso('error', 'Falta el identificador de la empresa en la URL (parámetro org).');
+      return;
+    }
+    await cargarOfertas();
+  })();
+})();
+</script>
+</body>
+</html>
