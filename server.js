@@ -24,6 +24,7 @@ import ofertasRoutes from './routes/ofertas.js';
 import alertasRoutes from './routes/alertas.js';
 import portalRoutes from './routes/portal.js';
 import cvRoutes from './routes/cv.js';
+import versionRoutes from './routes/version.js';
 
 dotenv.config();
 
@@ -81,6 +82,7 @@ app.use('/api/v1/ofertas', ofertasRoutes);
 app.use('/api/v1/alertas', alertasRoutes);
 app.use('/api/v1/portal', portalRoutes);
 app.use('/api/v1/cv', cvRoutes);
+app.use('/api/v1/version', versionRoutes);
 
 // Ruta fallback para 404
 app.use((req, res) => {

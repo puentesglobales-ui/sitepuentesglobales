@@ -15,6 +15,7 @@
  */
 
 const BASE = (process.argv[2] || 'https://sitepuentesglobales.onrender.com').replace(/\/$/, '');
+import { execSync } from 'node:child_process';
 
 let fallas = 0;
 let pasadas = 0;
@@ -58,6 +59,64 @@ function sinComentarios(texto) {
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/^[ \t]*\/\/.*$/gm, '');
+}
+
+// ── 0. Versión desplegada ───────────────────────────────────────────────
+//
+// Esta es la verificación que responde "¿subieron todos los parches?".
+// Un deploy es de un COMMIT COMPLETO: si el commit desplegado es igual al
+// local, están TODOS los cambios, sin tener que probarlos de a uno.
+async function version() {
+    grupo('Versión desplegada');
+
+    let commitLocal = null;
+    try {
+        commitLocal = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+    } catch {
+        // No es un repo git (o no hay git): se omite la comparación.
+    }
+
+    try {
+        const r = await pedir('/api/v1/version');
+        if (r.status !== 200 || !r.json) {
+            mal('GET /version', `status ${r.status}: el commit desplegado es anterior a este endpoint`);
+            return;
+        }
+
+        const desplegado = r.json.commit;
+        console.log(`     desplegado: ${desplegado || '(sin dato)'}  ·  arrancó: ${r.json.arrancado}`);
+
+        const cap = r.json.capacidades || {};
+        console.log(`     capacidades: CV IA ${cap.cv_ia ? 'sí' : 'no'} · cron ${cap.cron ? 'sí' : 'no'} · email ${cap.email ? 'sí' : 'no'}`);
+
+        if (!desplegado) {
+            pend('commit desplegado', 'Render no informó RENDER_GIT_COMMIT');
+            return;
+        }
+
+        if (!commitLocal) {
+            ok('commit desplegado', `${desplegado.slice(0, 7)} (no se pudo comparar con el local)`);
+            return;
+        }
+
+        if (desplegado === commitLocal) {
+            ok('los parches del repo están todos en producción', commitLocal.slice(0, 7));
+            return;
+        }
+
+        // Está desplegado, pero no es exactamente este commit: decir cuántos faltan.
+        let atraso = '?';
+        try {
+            atraso = execSync(`git rev-list --count ${desplegado}..${commitLocal}`, { encoding: 'utf8' }).trim();
+        } catch { /* el commit desplegado puede no estar en el clon local */ }
+
+        mal(
+            'producción no está en el commit local',
+            `desplegado ${desplegado.slice(0, 7)} · local ${commitLocal.slice(0, 7)} · faltan ${atraso} commits. Render puede estar desplegando todavía.`,
+        );
+    } catch (err) {
+        mal('GET /version', err.message);
+    }
 }
 
 // ── 1. Estáticos ────────────────────────────────────────────────────────
@@ -226,6 +285,7 @@ async function nuevas() {
 console.log(`Verificando ${BASE}`);
 console.log('(Render en plan gratuito tarda ~50 s en despertar: si algo da timeout, reintentá)');
 
+await version();
 await estaticos();
 await ofertas();
 await cronCerrado();
