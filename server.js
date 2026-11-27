@@ -20,6 +20,7 @@ import etiquetadoRoutes from './routes/etiquetado.js';
 import practicaRoutes from './routes/practica.js';
 import evaluadorRoutes from './routes/evaluador.js';
 import testsRoutes from './routes/tests.js';
+import ofertasRoutes from './routes/ofertas.js';
 
 dotenv.config();
 
@@ -73,6 +74,7 @@ app.use('/api/v1/etiquetado', etiquetadoRoutes);
 app.use('/api/v1/practica', practicaRoutes);
 app.use('/api/v1/evaluador', evaluadorRoutes);
 app.use('/api/v1/tests', testsRoutes);
+app.use('/api/v1/ofertas', ofertasRoutes);
 
 // Ruta fallback para 404
 app.use((req, res) => {
