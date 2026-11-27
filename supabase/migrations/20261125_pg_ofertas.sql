@@ -52,6 +52,11 @@ CREATE TABLE IF NOT EXISTS public.pg_ofertas (
     visa_patrocinio BOOLEAN     NOT NULL DEFAULT false,
     visa_confianza  NUMERIC(3,2) CHECK (visa_confianza >= 0 AND visa_confianza <= 1),
 
+    -- El aviso tenía marcas de prompt injection: se guardó neutralizado y queda
+    -- marcado. No se descarta, porque un falso positivo no debe hacer
+    -- desaparecer una oferta buena.
+    sospechosa      BOOLEAN     NOT NULL DEFAULT false,
+
     -- Ciclo de vida. No se borran las ofertas que desaparecen: se marcan
     -- inactivas, porque si la fuente deja de devolverlas volverían a entrar
     -- como nuevas y se duplicarían las alertas ya enviadas.
@@ -69,9 +74,12 @@ CREATE INDEX IF NOT EXISTS pg_ofertas_remoto_idx
     ON public.pg_ofertas (remoto) WHERE activa;
 CREATE INDEX IF NOT EXISTS pg_ofertas_visa_idx
     ON public.pg_ofertas (visa_patrocinio) WHERE activa AND visa_patrocinio;
+-- El regconfig va casteado a propósito: sin el ::regconfig explícito, Postgres
+-- puede rechazar el índice con "functions in index expression must be marked
+-- IMMUTABLE", y entonces falla TODO el script desde acá para abajo.
 CREATE INDEX IF NOT EXISTS pg_ofertas_busqueda_idx
     ON public.pg_ofertas
-    USING gin (to_tsvector('simple', coalesce(titulo,'') || ' ' || coalesce(descripcion,'')));
+    USING gin (to_tsvector('simple'::regconfig, coalesce(titulo,'') || ' ' || coalesce(descripcion,'')));
 
 -- ─────────────────────────────────────────────────────────────
 -- ALERTAS por email. El usuario dice qué busca y recibe un resumen.

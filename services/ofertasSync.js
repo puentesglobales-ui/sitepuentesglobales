@@ -24,6 +24,10 @@ export function partirId(id) {
     return { fuente: s.slice(0, corte).toLowerCase(), fuenteId: s.slice(corte + 1) };
 }
 
+// El texto de una oferta lo escribe un tercero: es entrada NO confiable.
+// Se pasa por el sanitizador antes de guardarlo o de dárselo a un modelo.
+import { sanitizarOferta } from './sanitizarOferta.js';
+
 // ── Inferencia de visa ───────────────────────────────────────────────────
 // La visa NO viene como campo en ninguna fuente. Se infiere del texto, y por
 // eso se guarda con confianza: mostrar "patrocina visa" con 0.4 de confianza
@@ -95,10 +99,18 @@ function numero(valor) {
  */
 export function normalizarOferta(oferta, contexto = {}) {
     const { fuente, fuenteId } = partirId(oferta?.id);
-    const titulo = String(oferta?.title || '').trim();
-    if (!titulo) return null; // sin título no hay oferta útil: se descarta
 
-    const textoParaVisa = `${oferta?.title || ''} ${oferta?.description || ''}`;
+    // Sanitizar ANTES de cualquier otra cosa: el título y la descripción son
+    // texto de un tercero, y es lo que después se le pasa al modelo.
+    const sano = sanitizarOferta({
+        titulo: String(oferta?.title || '').trim(),
+        descripcion: String(oferta?.description || ''),
+    });
+    if (!sano.titulo) return null; // sin título no hay oferta útil: se descarta
+
+    const titulo = sano.titulo;
+
+    const textoParaVisa = `${titulo} ${sano.descripcion}`;
     const visa = inferirVisa(textoParaVisa);
 
     const fecha = oferta?.created_at ? new Date(oferta.created_at) : null;
@@ -113,8 +125,12 @@ export function normalizarOferta(oferta, contexto = {}) {
         empresa: (oferta?.company || '').trim() || null,
         ubicacion: (oferta?.location || '').trim() || null,
         pais: contexto.pais || oferta?.pais || null,
-        descripcion: oferta?.description || null,
+        descripcion: sano.descripcion || null,
         url: oferta?.url || null,
+        // El aviso tenía marcas de inyección: se guardó neutralizado y queda
+        // marcado para revisión. No se descarta: un falso positivo no debe
+        // hacer desaparecer una oferta buena.
+        sospechosa: sano.sospechosa,
 
         // Salario con su moneda. Sin la moneda, "40.000" no significa nada.
         salario_min: salarioMin,
