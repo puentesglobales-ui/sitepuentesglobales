@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { buscarOfertas } from '../services/ofertasBusqueda.js';
 import { seleccionar, adminDisponible } from '../services/supabaseAdmin.js';
+import { ejecutarSync, tokenValido } from '../services/ofertasRunner.js';
+import { clienteOfertas } from '../services/ofertasStore.js';
+import { AdapterManager } from '../services/jobAdapters/AdapterManager.js';
 
 /**
  * GET /api/v1/ofertas
@@ -34,6 +37,38 @@ router.get('/', async (req, res) => {
     }
 
     res.json(r);
+});
+
+/**
+ * POST /api/v1/ofertas/sync
+ *
+ * Lo llama un cron (Render cron job o el script scripts/syncOfertas.js).
+ * Requiere el header `x-sync-token` igual a `OFERTAS_SYNC_TOKEN`.
+ *
+ * 503 si falta configurar el token o la clave de Supabase: sin token, este
+ * endpoint sería una forma de que cualquiera gaste la cuota de Adzuna.
+ */
+router.post('/sync', async (req, res) => {
+    const esperado = (process.env.OFERTAS_SYNC_TOKEN || '').trim();
+    if (!esperado) {
+        return res.status(503).json({ ejecutado: false, motivo: 'OFERTAS_SYNC_TOKEN no está configurado' });
+    }
+    if (!tokenValido(req.get('x-sync-token'), esperado)) {
+        return res.status(401).json({ ejecutado: false, motivo: 'token inválido' });
+    }
+    if (!adminDisponible()) {
+        return res.status(503).json({ ejecutado: false, motivo: 'falta SUPABASE_SECRET_KEY' });
+    }
+
+    const maxConsultas = Math.min(50, Math.max(1, Number.parseInt(req.query.max, 10) || 12));
+
+    const r = await ejecutarSync({
+        cliente: clienteOfertas(),
+        buscar: (q, loc, ctx) => AdapterManager.buscar(q, loc, ctx),
+        maxConsultas,
+    });
+
+    res.status(r.ejecutado ? 200 : 409).json(r);
 });
 
 export default router;

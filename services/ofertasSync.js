@@ -215,7 +215,13 @@ export async function sincronizar({
     for (const c of lote) {
         resultados.consultas++;
         try {
-            const encontradas = await buscar(c.termino || '', c.pais || '', { destino: c.destino, terminos: null });
+            // `terminos` se pasa cuando la consulta los trae (el runner los arma
+            // por idioma): los adaptadores los usan para buscar mejor que con
+            // una sola palabra.
+            const encontradas = await buscar(c.termino || '', c.pais || '', {
+                destino: c.destino,
+                terminos: c.terminos || null,
+            });
             for (const o of encontradas || []) {
                 const n = normalizarOferta(o, { pais: c.pais, idiomas: c.idiomas });
                 if (n) filas.push(n);
