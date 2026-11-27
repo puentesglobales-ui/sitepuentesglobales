@@ -53,11 +53,23 @@ async function estaticos() {
     }
 
     // El fix de seguridad: admin.html ya no puede cargar el widget externo.
+    //
+    // OJO con la trampa: si el servidor devuelve un redirect al login (o
+    // cualquier otra página) con status 200, el chequeo "no menciona el widget"
+    // pasaría por el motivo equivocado. Primero se comprueba que sea la página
+    // real, buscando un marcador que solo está en admin.html.
     try {
         const r = await pedir('/admin.html');
-        if (r.status !== 200) mal('admin.html responde', `status ${r.status}`);
-        else if (/whatsapp-fullstack/.test(r.texto)) mal('admin.html sin widget externo', 'todavía lo menciona: el fix NO está desplegado');
-        else ok('admin.html sin widget externo');
+        const esLaPaginaReal = r.texto.includes('toast-container');
+        if (r.status !== 200) {
+            mal('admin.html responde', `status ${r.status}`);
+        } else if (!esLaPaginaReal) {
+            mal('admin.html es la página real', 'no aparece el marcador esperado: puede ser un redirect al login, así que el chequeo del widget no probaría nada');
+        } else if (/whatsapp-fullstack/.test(r.texto)) {
+            mal('admin.html sin widget externo', 'todavía lo menciona: el fix NO está desplegado');
+        } else {
+            ok('admin.html sin widget externo');
+        }
     } catch (err) {
         mal('admin.html responde', err.message);
     }
