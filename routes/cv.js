@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireUser } from '../services/usage.js';
 import { adminDisponible, seleccionar } from '../services/supabaseAdmin.js';
-import { adaptarA, verificar, textoPlanoDe } from '../services/cvEngine.js';
+import { adaptarA, verificar, textoPlanoDe, perfilDe } from '../services/cvEngine.js';
 import { proveedorDisponible, proveedorElegido } from '../services/llm.js';
 import { verificarATS, palabrasClaveDeOferta } from '../services/cvAts.js';
 
@@ -63,6 +63,34 @@ router.post('/adaptar', requireUser, async (req, res) => {
         : (r.codigo === 'invencion' || r.codigo === 'revision' ? 422 : 400);
 
     res.status(status).json({ success: false, ...r });
+});
+
+/**
+ * GET /perfil — estado del perfil del usuario logueado.
+ *
+ * Lo usa el recordatorio de "CV a medias": si el perfil existe y no está
+ * completo, la portada muestra un aviso para retomarlo.
+ *
+ * Devuelve SOLO el estado, no los datos: el recordatorio no necesita saber
+ * qué estudió la persona para decirle que le falta terminar.
+ */
+router.get('/perfil', requireUser, async (req, res) => {
+    if (!adminDisponible()) {
+        return res.json({ success: true, existe: false, completado: false, disponible: false });
+    }
+    try {
+        const perfil = await perfilDe(req.user.id, { seleccionar });
+        res.json({
+            success: true,
+            disponible: true,
+            existe: Boolean(perfil),
+            completado: Boolean(perfil && perfil.completado),
+        });
+    } catch (err) {
+        // Un fallo acá NO debe romper la portada: se responde sin aviso.
+        console.error('No se pudo leer el estado del perfil:', err.message);
+        res.json({ success: true, existe: false, completado: false, disponible: false });
+    }
 });
 
 export default router;
