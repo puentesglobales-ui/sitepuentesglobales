@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV adaptado a la oferta | PuentesGlobales</title>
+  <link rel="stylesheet" href="fonts.css">
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="marca.js"></script>
+  <script src="auth-gate.js"></script>
+  <style>
+    :root { --brand-blue:#2563eb; --tinta:#0f172a; --gris:#64748b; --borde:#e2e8f0; --ok:#047857; --malo:#b91c1c; --medio:#a16207; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:var(--tinta); background:#f8fafc; }
+    nav { display:flex; justify-content:space-between; align-items:center; padding:0.9rem 1.25rem; background:#fff; border-bottom:1px solid var(--borde); }
+    nav a { color:var(--brand-blue); text-decoration:none; font-weight:600; font-size:0.92rem; }
+    nav .logo { font-weight:800; color:var(--tinta); }
+    main { max-width:900px; margin:0 auto; padding:1.75rem 1.25rem 4rem; }
+    h1 { font-size:1.6rem; margin:0 0 0.35rem; }
+    h2 { font-size:1.1rem; margin:1.75rem 0 0.75rem; }
+    .sub { color:var(--gris); font-size:0.92rem; margin:0 0 1.25rem; line-height:1.55; }
+    .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:1.25rem; margin-bottom:1rem; }
+    label { display:block; font-size:0.82rem; font-weight:700; margin-bottom:0.3rem; }
+    input, textarea { width:100%; box-sizing:border-box; padding:0.6rem 0.7rem; border:1px solid var(--borde); border-radius:10px; font:inherit; background:#fff; }
+    textarea { min-height:140px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.85rem; }
+    button { background:var(--brand-blue); color:#fff; border:none; border-radius:10px; padding:0.7rem 1.2rem; font-weight:700; font:inherit; cursor:pointer; margin-right:0.5rem; }
+    button:disabled { opacity:0.55; cursor:default; }
+    .aviso { border-radius:10px; padding:0.8rem 0.9rem; font-size:0.88rem; margin-bottom:1rem; line-height:1.45; }
+    .aviso.ok { background:#ecfdf5; color:#065f46; }
+    .aviso.error { background:#fef2f2; color:#991b1b; }
+    .aviso.info { background:#eff6ff; color:#1e40af; }
+    .aviso.warn { background:#fefce8; color:#854d0e; }
+    .puntaje { font-size:2.4rem; font-weight:800; line-height:1; }
+    .puntaje.ok { color:var(--ok); }
+    .puntaje.medio { color:var(--medio); }
+    .puntaje.malo { color:var(--malo); }
+    ul { margin:0.4rem 0 0; padding-left:1.1rem; font-size:0.9rem; line-height:1.6; }
+    .cargando { color:var(--gris); font-size:0.9rem; }
+    pre.cv { white-space:pre-wrap; font-family:inherit; font-size:0.92rem; line-height:1.6; margin:0; }
+    .chips { display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.5rem; }
+    .chip { font-size:0.78rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:100px; }
+    .chip.ok { background:#ecfdf5; color:#047857; }
+    .chip.falta { background:#fef2f2; color:#991b1b; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo" data-marca="nombre">PuentesGlobales</a>
+  <a href="index.html">← Volver al inicio</a>
+</nav>
+
+<main>
+  <h1>CV adaptado a la oferta</h1>
+  <p class="sub">
+    Pegá el texto de tu CV y la oferta. Primero te decimos <b>si un sistema de selección lo va a poder leer</b>
+    (eso se mide, no se opina). Si hay IA configurada, además te lo adaptamos a esa oferta — <b>sin inventar nada</b>:
+    si tu perfil no lo respalda, no aparece.
+  </p>
+
+  <div id="mensajes"></div>
+
+  <h2>1. Tu CV</h2>
+  <div class="tarjeta">
+    <textarea id="cv-texto" placeholder="Pegá acá el texto de tu CV (el que sale de tu archivo, no una foto)."></textarea>
+  </div>
+
+  <h2>2. La oferta</h2>
+  <div class="tarjeta">
+    <div style="margin-bottom:0.9rem">
+      <label for="of-titulo">Puesto</label>
+      <input id="of-titulo" type="text" maxlength="200" placeholder="Pflegekraft (m/w/d)">
+    </div>
+    <div>
+      <label for="of-desc">Descripción</label>
+      <textarea id="of-desc" placeholder="Pegá la descripción de la oferta tal cual."></textarea>
+    </div>
+  </div>
+
+  <div style="margin:1rem 0 1.5rem">
+    <button id="btn-ats" type="button">Analizar para ATS</button>
+    <button id="btn-adaptar" type="button">Generar CV adaptado</button>
+  </div>
+
+  <div id="resultado"></div>
+</main>
+
+<script>
+(function () {
+  const mensajes = document.getElementById('mensajes');
+  const resultado = document.getElementById('resultado');
+
+  function h(tag, props, ...hijos) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'text') n.textContent = v;
+      else if (k === 'class') n.className = v;
+      else n.setAttribute(k, v);
+    }
+    for (const hijo of hijos) if (hijo) n.append(hijo);
+    return n;
+  }
+
+  function aviso(tipo, texto) {
+    mensajes.replaceChildren(h('div', { class: `aviso ${tipo}`, text: texto }));
+  }
+
+  const oferta = () => ({
+    titulo: document.getElementById('of-titulo').value.trim(),
+    descripcion: document.getElementById('of-desc').value.trim(),
+  });
+
+  async function api(ruta, opciones = {}) {
+    const token = await window.PG_AUTH.getToken();
+    const res = await fetch(`/api/v1/cv${ruta}`, {
+      ...opciones,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(opciones.headers || {})
+      }
+    });
+    let cuerpo = {};
+    try { cuerpo = await res.json(); } catch (_) { /* sin JSON */ }
+    return { ok: res.ok, status: res.status, cuerpo };
+  }
+
+  function bloqueAts(ats) {
+    const clase = ats.puntaje >= 75 ? 'ok' : (ats.puntaje >= 60 ? 'medio' : 'malo');
+    const caja = h('div', { class: 'tarjeta' },
+      h('div', { class: `puntaje ${clase}`, text: String(ats.puntaje) }),
+      h('div', { class: 'sub', text: ats.ok ? 'Un sistema de selección debería poder leerlo.' : 'Hay problemas que hacen que un ATS lo descarte o lo lea mal.' })
+    );
+
+    if (ats.problemas && ats.problemas.length) {
+      caja.append(h('ul', {}, ...ats.problemas.map(p =>
+        h('li', {}, h('b', { text: p.grave ? 'Grave: ' : '' }), p.detalle))));
+    }
+
+    if (ats.presentes && ats.presentes.length) {
+      caja.append(h('div', { class: 'sub', text: 'Términos de la oferta que aparecen:' }));
+      caja.append(h('div', { class: 'chips' }, ...ats.presentes.map(t => h('span', { class: 'chip ok', text: t }))));
+    }
+    if (ats.faltantes && ats.faltantes.length) {
+      caja.append(h('div', { class: 'sub', text: 'Términos que la oferta pide y no aparecen:' }));
+      caja.append(h('div', { class: 'chips' }, ...ats.faltantes.map(t => h('span', { class: 'chip falta', text: t }))));
+    }
+    return caja;
+  }
+
+  document.getElementById('btn-ats').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-ats');
+    const texto = document.getElementById('cv-texto').value;
+    if (texto.trim().length < 50) { aviso('error', 'Pegá el texto de tu CV primero.'); return; }
+
+    btn.disabled = true;
+    resultado.replaceChildren(h('p', { class: 'cargando', text: 'Analizando…' }));
+
+    const r = await api('/ats', { method: 'POST', body: JSON.stringify({ texto, oferta: oferta() }) });
+    btn.disabled = false;
+
+    if (!r.ok) { resultado.replaceChildren(); aviso('error', r.cuerpo.error || 'No pudimos analizarlo.'); return; }
+    mensajes.replaceChildren();
+    resultado.replaceChildren(h('h2', { text: 'Resultado del análisis ATS' }), bloqueAts(r.cuerpo));
+  });
+
+  document.getElementById('btn-adaptar').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-adaptar');
+    const of = oferta();
+    if (!of.titulo) { aviso('error', 'Poné el puesto de la oferta.'); return; }
+
+    btn.disabled = true;
+    resultado.replaceChildren(h('p', { class: 'cargando', text: 'Escribiendo el CV y revisándolo… puede tardar unos segundos.' }));
+
+    const r = await api('/adaptar', { method: 'POST', body: JSON.stringify({ oferta: of }) });
+    btn.disabled = false;
+
+    if (!r.ok) {
+      resultado.replaceChildren();
+      // 422 no es una falla del servidor: el CV se rechazó por inventar.
+      if (r.status === 422) {
+        const caja = h('div', { class: 'aviso warn' },
+          h('div', { text: r.cuerpo.error || 'El CV no pasó la validación.' }));
+        if (r.cuerpo.problemas && r.cuerpo.problemas.length) {
+          caja.append(h('ul', {}, ...r.cuerpo.problemas.map(p => h('li', { text: String(p) }))));
+        }
+        mensajes.replaceChildren(caja);
+      } else if (r.status === 503) {
+        aviso('info', 'El CV con IA todavía no está configurado. El análisis ATS funciona igual.');
+      } else {
+        aviso('error', r.cuerpo.error || 'No pudimos generar el CV.');
+      }
+      return;
+    }
+
+    mensajes.replaceChildren(h('div', { class: 'aviso ok', text: 'CV generado y validado contra tu perfil.' }));
+    resultado.replaceChildren(
+      h('h2', { text: 'Tu CV adaptado' }),
+      h('div', { class: 'tarjeta' }, h('pre', { class: 'cv', text: r.cuerpo.texto || '' })),
+      h('h2', { text: 'Cómo lo va a leer un ATS' }),
+      bloqueAts(r.cuerpo.ats || { puntaje: 0, ok: false, problemas: [] })
+    );
+
+    if (r.cuerpo.revision_omitida) {
+      resultado.append(h('div', { class: 'aviso info', text: 'La segunda revisión no se pudo hacer; el CV igual pasó la validación contra tu perfil.' }));
+    }
+  });
+
+  (async function inicio() {
+    await window.PG_AUTH.requireAuth();
+    // Si no hay IA, se avisa antes de que el usuario escriba todo.
+    const { cuerpo } = await api('/estado');
+    if (cuerpo && cuerpo.ia === false) {
+      aviso('info', 'El CV con IA todavía no está configurado: podés usar el análisis ATS igual.');
+    }
+  })();
+})();
+</script>
+</body>
+</html>
