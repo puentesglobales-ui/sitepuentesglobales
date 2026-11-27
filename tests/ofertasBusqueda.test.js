@@ -156,6 +156,14 @@ test('propaga los filtros ignorados al resultado', async () => {
     assert.ok(r.ignorados.includes('salario_min'));
 });
 
+test('la búsqueda pública lee la vista que incluye ofertas de empresa', async () => {
+    let tabla;
+    await buscarOfertas({
+        seleccionar: async (t) => { tabla = t; return []; },
+    });
+    assert.equal(tabla, 'pg_ofertas_publicas', 'leer pg_ofertas dejaría afuera las ofertas publicadas por empresas');
+});
+
 test('respeta porPagina forzado (para tests o para la UI)', async () => {
     const filas = Array.from({ length: 6 }, (_, i) => ({ id: i }));
     const r = await buscarOfertas({ seleccionar: async () => filas, porPagina: 5 });

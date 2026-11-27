@@ -123,7 +123,10 @@ SELECT
     o.visa_patrocinio,
     o.visa_confianza,
     o.publicado_at,
-    'catalogo'::text    AS origen
+    'catalogo'::text    AS origen,
+    -- La vista ya filtra activas; se expone la columna para que el mismo
+    -- constructor de consultas sirva contra la tabla y contra la vista.
+    true                AS activa
 FROM public.pg_ofertas o
 WHERE o.activa = true
 
@@ -150,7 +153,8 @@ SELECT
     false               AS visa_patrocinio,
     0::numeric          AS visa_confianza,
     e.publicada_at,
-    'empresa'::text     AS origen
+    'empresa'::text     AS origen,
+    true                AS activa
 FROM public.pg_ofertas_empresa e
 JOIN public.pg_organizaciones org ON org.id = e.org_id
 WHERE e.estado = 'publicada'

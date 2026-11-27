@@ -162,7 +162,10 @@ export async function buscarOfertas({ query = {}, seleccionar, porPagina: forzar
 
     let filas;
     try {
-        filas = await seleccionar('pg_ofertas', qs);
+        // Se lee la VISTA, no la tabla: así la búsqueda incluye las ofertas que
+        // publican las empresas además del catálogo scrapeado. La vista ya
+        // filtra las cerradas y las de organizaciones inactivas.
+        filas = await seleccionar('pg_ofertas_publicas', qs);
     } catch (err) {
         return { ofertas: [], pagina, porPagina: tamano, hay_mas: false, filtros, ignorados, error: err.message };
     }
