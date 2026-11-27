@@ -1,11 +1,46 @@
 services:
+  # El servicio real en Render se llama `sitepuentesglobales`. Antes este archivo
+  # decía `puentes-globales-app`: Render no lo estaba usando, así que no rompía
+  # nada, pero confundía a cualquiera que lo leyera.
   - type: web
-    name: puentes-globales-app
-    env: node
+    name: sitepuentesglobales
+    runtime: node
+    # Sin `plan` a propósito: si este archivo se conecta alguna vez, no debe
+    # cambiar el plan del servicio ni generar un cobro inesperado.
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: 18.18.0
-      - key: PORT
-        value: 10000
+
+      # Token que protege los endpoints de cron (sync de ofertas, resúmenes de
+      # alertas, reintento de borrados). Sin esto, cualquiera podría gastar la
+      # cuota de Adzuna o disparar borrados.
+      - key: OFERTAS_SYNC_TOKEN
+        sync: false
+      - key: BORRADOS_TOKEN
+        sync: false
+
+      # Email. Sin dominio verificado en Resend, el envío queda desactivado
+      # solo (services/email.js es fail-closed) y el panel muestra el enlace
+      # para confirmar a mano.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: PUBLIC_BASE_URL
+        value: https://sitepuentesglobales.onrender.com
+
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+
+  # Cron jobs: NO están declarados acá a propósito.
+  # Crear servicios de cron desde este archivo los da de alta en Render y
+  # empiezan a facturar. Se configuran a mano en el panel, uno por endpoint:
+  #
+  #   */30 * * * *  POST /api/v1/ofertas/sync              (header x-sync-token)
+  #   0 9 * * *     POST /api/v1/alertas/enviar            (header x-sync-token)
+  #   0 3 * * *     POST /api/v1/cuenta/borrados-pendientes (header x-sync-token)
