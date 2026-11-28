@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { proveedoresDisponibles, modelosConfigurados } from '../services/llm.js';
 
 /**
  * GET /api/v1/version
@@ -39,7 +40,10 @@ router.get('/', (req, res) => {
             alertas: true,
             portal: true,
             cv_ats: true,
-            cv_ia: Boolean((process.env.GEMINI_API_KEY || '').trim() || (process.env.OPENAI_API_KEY || '').trim()),
+            // Basta con UNO de los tres proveedores: la cascada se encarga del resto.
+            cv_ia: proveedoresDisponibles().length > 0,
+            cv_proveedores: proveedoresDisponibles(),
+            cv_modelos: modelosConfigurados(),
             cron: Boolean((process.env.OFERTAS_SYNC_TOKEN || '').trim()),
             email: Boolean((process.env.RESEND_API_KEY || '').trim() && (process.env.EMAIL_FROM || '').trim()),
         },
