@@ -457,8 +457,46 @@
     }
 
     /* ─── API pública ───────────────────────────────────────────────────── */
+    // Una sola consulta de sesión compartida entre todos los que la piden.
+    let sesionEnCurso = null;
+
+    /**
+     * Sesión actual, sin romper la página si la renovación falla.
+     *
+     * Con `autoRefreshToken` y un token viejo, el SDK intenta renovarlo y la
+     * petición falla. Si el borde del proveedor responde sin CORS (un 429, un
+     * 5xx, el proyecto pausado), el navegador no puede leer la respuesta y el
+     * SDK lanza "Failed to fetch": la pantalla queda bloqueada aunque la cuenta
+     * se pueda crear.
+     *
+     * Acá se descarta la sesión guardada y se sigue como anónimo. Un token
+     * muerto no es un problema de la persona: se avisa en la consola, no en el
+     * formulario. Al borrar la sesión se corta además el bucle de reintentos,
+     * que es lo que agotaba el límite del proveedor.
+     */
+    async function sesionSegura() {
+        if (!sesionEnCurso) {
+            sesionEnCurso = (async () => {
+                try {
+                    const { data, error } = await client.auth.getSession();
+                    if (error) throw error;
+                    return data || null;
+                } catch (e) {
+                    console.warn('[PG_AUTH] No se pudo renovar la sesión; se descarta y se sigue sin sesión:', (e && e.message) || e);
+                    try { await client.auth.signOut({ scope: 'local' }); } catch (_) { /* si también falla, no importa */ }
+                    return null;
+                } finally {
+                    // No se cachea: cada llamada vuelve a leer el almacenamiento,
+                    // que es barato cuando ya no hay token que renovar.
+                    sesionEnCurso = null;
+                }
+            })();
+        }
+        return sesionEnCurso;
+    }
+
     async function getUser() {
-        const { data } = await client.auth.getSession();
+        const data = await sesionSegura();
         return (data && data.session && data.session.user) || null;
     }
 
@@ -516,7 +554,7 @@
 
     // Token de sesión para llamar a la API del sitio (header Authorization).
     async function getToken() {
-        const { data } = await client.auth.getSession();
+        const data = await sesionSegura();
         return (data && data.session && data.session.access_token) || null;
     }
 
