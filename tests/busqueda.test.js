@@ -90,7 +90,10 @@ test('sin destino: varios países, cada uno en su idioma, sin duplicados', async
     pedidos.length = 0;
     const r = await AdapterManager.buscar('enfermera', '');
     const paises = pedidos.filter(u => u.hostname === 'api.adzuna.com').map(u => u.pathname.split('/')[4]).sort();
-    assert.deepEqual(paises, ['de', 'es', 'fr', 'gb', 'nl']);
+    // Se compara contra el modelo, no contra una lista escrita a mano: la lista
+    // curada cambia por cuota de la API y el test no debe romperse por eso.
+    const { ADZUNA_TODOS: todos } = await import('../services/destinos.js');
+    assert.deepEqual([...paises].sort(), [...todos].sort());
     const gb = pedidos.find(u => u.pathname.includes('/gb/'));
     assert.match(gb.searchParams.get('what_or'), /nurse/);
     assert.equal(new Set(r.jobs.map(j => j.url)).size, r.jobs.length);

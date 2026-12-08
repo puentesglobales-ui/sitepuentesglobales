@@ -12,7 +12,7 @@ import { normalizar } from './destinos.js';
 import { buscarEnDiccionario } from './profesiones.js';
 
 const ESCO = 'https://ec.europa.eu/esco/api';
-export const IDIOMAS = ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl'];
+export const IDIOMAS = ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl', 'pt'];
 const MAX_TERMINOS = 6;
 const CACHE_MS = 7 * 24 * 60 * 60 * 1000;
 const cache = new Map();

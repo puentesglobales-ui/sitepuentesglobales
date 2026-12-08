@@ -41,8 +41,13 @@ export function parametrosAdzuna(terminos) {
 const MONEDA_POR_PAIS = {
   gb: 'GBP', ie: 'EUR', de: 'EUR', at: 'EUR', fr: 'EUR', nl: 'EUR', be: 'EUR',
   es: 'EUR', it: 'EUR', pt: 'EUR', fi: 'EUR', pl: 'PLN', ch: 'CHF',
-  us: 'USD', ca: 'CAD', mx: 'MXN', br: 'BRL', au: 'AUD', nz: 'NZD', in: 'INR', sg: 'SGD'
+  us: 'USD', ca: 'CAD', mx: 'MXN', br: 'BRL', au: 'AUD', nz: 'NZD', in: 'INR', sg: 'SGD',
+  za: 'ZAR', no: 'NOK', se: 'SEK', dk: 'DKK'
 };
+
+/** País de Adzuna → moneda. Se exporta para poder probarlo: sin esto el filtro de
+ *  salario compara 40.000 ZAR contra 40.000 EUR como si fueran lo mismo. */
+export { MONEDA_POR_PAIS };
 
 export class AdzunaAdapter {
   static cubre(destino) { return !destino || Boolean(DESTINOS[destino]?.adzuna); }
@@ -117,7 +122,7 @@ export class ReedAdapter {
 }
 
 export class FindWorkAdapter {
-  static cubre(destino) { return !destino || ['remoto', 'de', 'fr', 'nl', 'gb', 'ie'].includes(destino); }
+  static cubre(destino) { return !destino || ['remoto', 'de', 'fr', 'nl', 'gb', 'ie', 'no'].includes(destino); }
 
   static async fetchJobs(query = '', location = '', ctx = {}) {
     const cfg = API_SOURCES.findwork;
@@ -314,6 +319,17 @@ export function withTimeout(promise, ms = TIMEOUT_MS) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Adaptadores que cubren un destino. Si `destino` viene vacío, devuelve todos.
+ *
+ * Vive acá y no dentro de `buscar` para poder probar la cobertura: si se agrega un
+ * destino sin fuente, el test lo marca antes de que un usuario elija un país y
+ * reciba cero resultados.
+ */
+export function adaptadoresPara(destino = '') {
+  return [...Object.values(ADAPTERS), RssAdapter].filter(a => a.cubre(destino));
+}
+
 export class AdapterManager {
   /**
    * Busca en todas las fuentes que cubren el destino, con la profesión traducida.
@@ -324,7 +340,7 @@ export class AdapterManager {
     const profesion = query ? await withTimeout(traducirProfesion(query), 8000).catch(() => null) : null;
     const ctx = { destino, terminos: profesion?.terminos || null };
 
-    const adaptadores = [...Object.values(ADAPTERS), RssAdapter].filter(a => a.cubre(destino));
+    const adaptadores = adaptadoresPara(destino);
     const results = await Promise.allSettled(adaptadores.map(a => withTimeout(a.fetchJobs(query, location, ctx), 12000)));
 
     const vistos = new Set();
