@@ -75,19 +75,44 @@ regla.
 
 ## Lo que falta para que la búsqueda sea *mejor*, no solo más ancha
 
-Tres cosas, en este orden:
+### 1. Ranking y deduplicación por oferta — **HECHO en el buscador en vivo**
 
-### 1. Ranking y deduplicación por oferta (no por URL)
+`services/ranking.js` agrupa por **título + empresa + ciudad** (no por URL: la URL
+**es** la diferencia entre las copias) y de cada grupo se queda la mejor:
 
-Hoy se deduplica por URL. **La misma oferta publicada en tres portales entra tres
-veces**, con tres URLs distintas.
+1. La que tiene **salario publicado por la empresa** (no el estimado del portal).
+2. La de **descripción más larga**: la del portal original suele ser la completa.
+3. La más reciente.
 
-Falta:
+Las demás fuentes quedan en `tambien_en` y `copias` dice cuántas eran.
 
-- Clave de deduplicación normalizada: `título + empresa + ciudad`.
-- Puntaje por: coincidencia con la profesión, si tiene salario, si es reciente, si
-  menciona patrocinio de visa.
-- Que la lista muestre **una** oferta y las demás fuentes como "también en".
+Puntúa: coincidencia en el título (+3) o en la descripción (+2), salario real (+2)
+contra estimado (+1), oferta de la última semana (+1,5), mención de **visa o
+reubicación** (+2), remoto (+0,5). Se corta en 60 resultados.
+
+**Tres reglas para no esconder ofertas:**
+
+- Si la empresa no se identifica (`"Empresa Confidencial"`), la clave **cae a la
+  URL**: dos ofertas anónimas con el mismo título **no son la misma oferta**.
+- Dos empresas distintas con el mismo título nunca se fusionan.
+- `mejorCopia` devuelve una **copia**: quien puntúe no muta la oferta original.
+
+**12 tests** en `tests/ranking.test.js`.
+
+### 1-bis. Lo que falta: la base propia sigue sin deduplicar
+
+El buscador en vivo ya agrupa. **La lista que sale de `pg_ofertas` no**: el
+`upsert` del sync usa una clave de conflicto (la URL), así que **la misma oferta
+publicada en tres portales entra como tres filas**.
+
+Arreglarlo es en el **sync**, no en la lectura:
+
+- Calcular `clave_oferta` (título + empresa + ciudad normalizados) al insertar y
+  volverla la clave de conflicto, en vez de la URL.
+- Guardar la URL de cada portal en una tabla hija o en un campo `urls[]`.
+
+**No se arregla agrupando al leer**: si se agrupa una página de 20, la paginación
+miente (`hay_mas`, totales) y la misma oferta puede aparecer en dos páginas.
 
 ### 2. Fuentes para las regiones nuevas
 

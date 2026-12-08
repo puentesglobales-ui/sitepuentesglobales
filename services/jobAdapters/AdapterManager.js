@@ -1,6 +1,7 @@
 import { API_SOURCES, RSS_FEEDS } from '../../config/apis.js';
 import { DESTINOS, ADZUNA_TODOS, resolverDestino, normalizar } from '../destinos.js';
 import { traducirProfesion } from '../esco.js';
+import { ordenarOfertas } from '../ranking.js';
 
 /**
  * Cada adaptador recibe (query, location, ctx):
@@ -343,26 +344,25 @@ export class AdapterManager {
     const adaptadores = adaptadoresPara(destino);
     const results = await Promise.allSettled(adaptadores.map(a => withTimeout(a.fetchJobs(query, location, ctx), 12000)));
 
-    const vistos = new Set();
-    const jobs = results
+    const crudos = results
       .filter(r => r.status === 'fulfilled' && Array.isArray(r.value))
-      .flatMap(r => r.value)
-      .filter(j => {
-        const k = j.url || j.id;
-        if (!k || vistos.has(k)) return false;
-        vistos.add(k);
-        return true;
-      });
+      .flatMap(r => r.value);
 
     const idiomas = destino ? DESTINOS[destino].idiomas : ['en', 'de', 'es'];
+    const terminos = profesion
+      ? [...new Map(idiomas.flatMap(l => profesion.terminos[l] || []).map(t => [normalizar(t), t])).values()].slice(0, 6)
+      : [];
+
+    // Se agrupa por OFERTA, no por URL: la misma oferta en tres portales tiene tres
+    // URLs distintas y entraba tres veces. Y se ordena por lo que sirve.
+    const jobs = ordenarOfertas(crudos, { terminos });
+
     return {
       jobs,
       interpretacion: {
         destino: destino ? DESTINOS[destino].nombre : 'Todos los destinos',
         profesion: profesion?.titulo || null,
-        terminos: profesion
-          ? [...new Map(idiomas.flatMap(l => profesion.terminos[l] || []).map(t => [normalizar(t), t])).values()].slice(0, 6)
-          : []
+        terminos
       }
     };
   }
