@@ -84,6 +84,12 @@
     <p class="msg" id="m-permisos" role="status"></p>
   </section>
 
+  <section aria-labelledby="t-subs" id="s-subs" hidden>
+    <h2 id="t-subs">Mis suscripciones</h2>
+    <div id="subs"></div>
+    <p class="msg" id="m-subs" role="status"></p>
+  </section>
+
   <section aria-labelledby="t-tests">
     <h2 id="t-tests">Mis resultados</h2>
     <div id="tests"><p class="hint">Cargando…</p></div>
@@ -123,6 +129,40 @@ async function cargarPerfil() {
   $('p-email').value = user.email;
 }
 
+// Suscripciones: la sección aparece solo si la persona tiene alguna.
+async function cargarSubs() {
+  const pedir = async (ruta, method = 'GET') => {
+    const res = await fetch(`/api/v1/pagos/suscripciones${ruta}`, { method, headers: { Authorization: `Bearer ${await PG_AUTH.getToken()}` } });
+    const d = await res.json();
+    if (!d.success) throw new Error(d.error || 'No pudimos completar la operación.');
+    return d;
+  };
+  try {
+    const { suscripciones } = await pedir('');
+    $('s-subs').hidden = !suscripciones.length;
+    const ESTADO = { activa: 'Se renueva cada mes', cancela_al_vencer: 'Cancelada: la usás hasta el final del mes pago', cancelada: 'Cancelada' };
+    $('subs').replaceChildren(...suscripciones.map(s => {
+      const fila = document.createElement('div');
+      fila.style.cssText = 'display:flex; justify-content:space-between; gap:1rem; align-items:center; padding:0.6rem 0; flex-wrap:wrap;';
+      const t = document.createElement('span');
+      t.textContent = `${(s.items || []).map(i => i.producto.replace(/_/g, ' ')).join(' + ')} · ${s.monto} ${s.moneda} por mes · ${ESTADO[s.estado]}`;
+      fila.append(t);
+      if (s.estado === 'activa') {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Cancelar renovación';
+        b.addEventListener('click', async () => {
+          if (!confirm('¿Cancelar la renovación? Vas a poder usarla hasta el final del mes que ya pagaste.')) return;
+          b.disabled = true;
+          try { await pedir(`/${s.id}/cancelar`, 'POST'); msg('m-subs', 'Renovación cancelada. No se te va a cobrar más.', 'ok'); cargarSubs(); }
+          catch (e) { b.disabled = false; msg('m-subs', e.message, 'err'); }
+        });
+        fila.append(b);
+      }
+      return fila;
+    }));
+  } catch (e) { console.warn('Suscripciones:', e.message); }
+}
+
 $('f-perfil').addEventListener('submit', async e => {
   e.preventDefault();
   msg('m-perfil', 'Guardando…');
@@ -140,6 +180,8 @@ async function cargarPermisos() {
   cont.replaceChildren();
   if (!estado) { msg('m-permisos', 'No pudimos leer tus permisos en este momento.', 'err'); return; }
   for (const p of PG_AUTH.PERMISOS) {
+    // El de voz se pide al usarla por primera vez: acá aparece recién después, para poder retirarlo.
+    if (p.tipo === 'voz' && !('voz' in estado)) continue;
     const fila = document.createElement('div');
     fila.className = 'permiso';
     const texto = document.createElement('p');
@@ -213,6 +255,7 @@ $('b-descargar').addEventListener('click', async () => {
     etiquetado_ia: await leer('pg_etiquetado', 'updated_at'),
     practica_ia: await leer('pg_sesiones_ia', 'created_at'),
     evaluaciones: await leer('pg_evaluaciones', 'created_at'),
+    suscripciones: await leer('pg_suscripciones', 'created_at'),
     permisos: await leer('pg_consentimientos', 'created_at'),
     resultados_tests: await leer('pg_resultados_test', 'created_at'),
     usos_herramientas: await leer('pg_uso', 'created_at')
@@ -247,6 +290,7 @@ $('b-borrar').addEventListener('click', async () => {
 PG_AUTH.requireAuth().then(async u => {
   user = u;
   await cargarPerfil();
+  cargarSubs();
   await Promise.all([cargarPermisos(), cargarTests()]);
 });
 </script>

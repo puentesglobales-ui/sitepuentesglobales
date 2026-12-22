@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { buscarOfertas } from '../services/ofertasBusqueda.js';
 import { seleccionar, adminDisponible } from '../services/supabaseAdmin.js';
 import { ejecutarSync, tokenValido } from '../services/ofertasRunner.js';
+import { requireUser } from '../services/usage.js';
+import { recomendar } from '../services/ofertasRecomendadas.js';
 import { clienteOfertas } from '../services/ofertasStore.js';
 import { AdapterManager } from '../services/jobAdapters/AdapterManager.js';
 
@@ -37,6 +39,17 @@ router.get('/', async (req, res) => {
     }
 
     res.json(r);
+});
+
+// Recomendadas según el CV de la persona (solo con su permiso).
+router.get('/recomendadas', requireUser, async (req, res) => {
+    if (!adminDisponible()) return res.status(503).json({ success: false, error: 'No disponible todavía.' });
+    try {
+        res.json({ success: true, ...(await recomendar({ userId: req.user.id, seleccionar })) });
+    } catch (err) {
+        console.error('Recomendadas:', err.message);
+        res.status(503).json({ success: false, error: 'No pudimos buscar recomendaciones en este momento.' });
+    }
 });
 
 /**

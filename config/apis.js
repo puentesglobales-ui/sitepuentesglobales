@@ -26,6 +26,25 @@ export const API_SOURCES = {
     url: 'https://www.reed.co.uk/api/1.0/search',
     apiKey: env('REED_API_KEY')
   },
+  jooble: {
+    id: 'jooble',
+    name: 'Jooble',
+    enabled: Boolean(env('JOOBLE_API_KEY')),
+    requiresKey: ['JOOBLE_API_KEY'],
+    type: 'free',
+    url: 'https://jooble.org/api',
+    apiKey: env('JOOBLE_API_KEY')
+  },
+  // Agencia Federal de Empleo de Alemania. La clave del cliente es pública e igual para todos;
+  // la fuente se activa a mano (BA_JOBSUCHE=1) cuando el dueño confirme sus condiciones de uso.
+  arbeitsagentur: {
+    id: 'arbeitsagentur',
+    name: 'Agencia Federal de Empleo (Alemania)',
+    enabled: env('BA_JOBSUCHE') === '1',
+    requiresKey: ['BA_JOBSUCHE'],
+    type: 'free',
+    url: 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs'
+  },
   findwork: {
     id: 'findwork',
     name: 'FindWork.dev',

@@ -9,6 +9,12 @@ function cumple(f, k, expr) {
   if (op === 'is' && val === 'null') return f[k] === null || f[k] === undefined;
   if (op === 'is' && val === 'true') return f[k] === true;
   if (op === 'in') return val.replace(/[()]/g, '').split(',').includes(String(f[k]));
+  if (op === 'not') return !cumple(f, k, resto.join('.'));
+  if (['gte', 'lt', 'lte'].includes(op)) {
+    if (f[k] === null || f[k] === undefined) return false;
+    const a = String(f[k]);
+    return op === 'gte' ? a >= val : op === 'lt' ? a < val : a <= val;
+  }
   if (op === 'gt') return f[k] !== null && f[k] !== undefined && String(f[k]) > val;
   return true;
 }
@@ -16,7 +22,7 @@ function cumple(f, k, expr) {
 export function filtrar(filas, params) {
   return filas.filter(f => {
     for (const [k, v] of params) {
-      if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue;
+      if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue;
       if (k === 'or') {
         const condiciones = decodeURIComponent(v).replace(/^\(|\)$/g, '').split(',');
         if (!condiciones.some(c => { const [campo, ...r] = c.split('.'); return cumple(f, campo, r.join('.')); })) return false;

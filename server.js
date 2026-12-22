@@ -46,6 +46,10 @@ const vendor = { maxAge: '7d' };
 app.get('/vendor/supabase.js', (req, res) => res.sendFile(nodeModule('@supabase/supabase-js/dist/umd/supabase.js'), vendor));
 app.get('/vendor/lucide.js', (req, res) => res.sendFile(nodeModule('lucide/dist/umd/lucide.min.js'), vendor));
 
+// Lector de PDF: el CV se lee en el navegador de la persona, el archivo no se sube.
+app.get('/vendor/pdf.mjs', (req, res) => res.sendFile(nodeModule('pdfjs-dist/legacy/build/pdf.min.mjs'), vendor));
+app.get('/vendor/pdf.worker.mjs', (req, res) => res.sendFile(nodeModule('pdfjs-dist/legacy/build/pdf.worker.min.mjs'), vendor));
+
 // Servir el Frontend completo de la web desde la carpeta 'public'
 app.use(express.static('public'));
 

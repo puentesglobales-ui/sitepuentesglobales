@@ -211,5 +211,41 @@ window.PANEL = (function () {
         mostrar(botones[0].dataset.tab);
     }
 
-    return { $, el, api, aviso, precioTxt, combos, pagos, bloquear, pestañas };
+    /* ─── Liquidación mensual ─────────────────────────────────────────────── */
+    // puedeCerrar: solo el superadmin registra que el mes se pagó o se cobró.
+    function liquidaciones(cont, { base, puedeCerrar = false }) {
+        const anterior = new Date(); anterior.setUTCDate(1); anterior.setUTCMonth(anterior.getUTCMonth() - 1);
+        const mes = el('input', { type: 'month', value: anterior.toISOString().slice(0, 7), 'aria-label': 'Mes' });
+        const zona = el('div', { class: 'scroll' });
+        const n = v => Number(v).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        async function cargar() {
+            zona.replaceChildren(el('p', { class: 'hint', text: 'Cargando…' }));
+            try {
+                const { items } = await api(`${base}/liquidaciones?mes=${encodeURIComponent(mes.value)}`);
+                if (!items.length) { zona.replaceChildren(el('p', { class: 'hint', text: 'No hay ventas aprobadas en ese mes.' })); return; }
+                zona.replaceChildren(el('table', {},
+                    el('thead', {}, el('tr', {}, [...(puedeCerrar ? ['Empresa'] : []), 'Moneda', 'Ventas', 'Vendido', 'Comisión', 'Ya repartido', 'Saldo', 'Estado'].map(t => el('th', { text: t })))),
+                    el('tbody', {}, items.map(i => {
+                        const saldo = i.cerrada ? i.cerrada.saldo : i.saldo;
+                        const quien = saldo > 0 ? (puedeCerrar ? 'a pagarle' : 'a tu favor') : saldo < 0 ? (puedeCerrar ? 'a cobrarle' : 'a pagar a Puentes Globales') : '';
+                        const cerrar = puedeCerrar && !i.cerrada ? el('button', { class: 'btn small', text: 'Marcar liquidado', onclick: async () => {
+                            const nota = prompt(`${i.empresa}: ${n(Math.abs(i.saldo))} ${i.moneda} ${quien}. Nota (por ejemplo, número de transferencia):`);
+                            if (nota === null) return;
+                            try { await api(`${base}/liquidaciones`, { method: 'POST', body: { mes: mes.value, org_id: i.org_id, moneda: i.moneda, nota } }); aviso('Mes liquidado.'); cargar(); }
+                            catch (e) { aviso(e.message, 'err'); }
+                        } }) : null;
+                        return el('tr', {},
+                            ...(puedeCerrar ? [el('td', { text: i.empresa })] : []),
+                            el('td', { text: i.moneda }), el('td', { text: String(i.ventas) }), el('td', { text: n(i.vendido) }), el('td', { text: n(i.comision) }), el('td', { text: n(i.repartido) }),
+                            el('td', {}, el('strong', { text: n(Math.abs(saldo)) }), el('div', { class: 'hint', text: quien })),
+                            el('td', {}, i.cerrada ? el('span', { class: 'pill ok', text: `Liquidado ${new Date(i.cerrada.fecha).toLocaleDateString('es-AR')}` }) : cerrar || el('span', { class: 'pill off', text: 'Pendiente' }), i.cerrada && i.cerrada.nota ? el('div', { class: 'hint', text: i.cerrada.nota }) : null));
+                    }))));
+            } catch (e) { zona.replaceChildren(el('p', { class: 'hint', text: e.message })); }
+        }
+        mes.addEventListener('change', cargar);
+        cont.replaceChildren(el('label', { class: 'field' }, 'Mes', mes), zona);
+        cargar();
+    }
+
+    return { liquidaciones, $, el, api, aviso, precioTxt, combos, pagos, bloquear, pestañas };
 })();

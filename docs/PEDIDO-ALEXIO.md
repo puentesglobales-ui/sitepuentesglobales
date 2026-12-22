@@ -45,9 +45,32 @@ Si los nombres de columnas no coinciden con las tablas `interview_rounds` y `les
 
 No inferir emociones, nervios ni seguridad a partir de lo que la persona escribe o dice (Reglamento europeo de IA, art. 5.1.f).
 
-## Fuera de este pedido
+## 6. Turno hablado (se puede construir ya; se enciende después de la revisión legal)
 
-Voz con métricas: espera la revisión legal.
+`POST /sessions/{id}/voice-turns`
+
+```json
+{ "audio_base64": "…", "mime": "audio/webm", "idempotency_key": "…" }
+```
+
+Respuesta: igual que `/turns`, más:
+
+```json
+{ "transcript": "lo que dijo la persona",
+  "reply_audio": { "base64": "…", "mime": "audio/mpeg" },
+  "metrics": { "words_per_minute": 110, "long_pauses": 2, "filler_words": 3,
+    "pronunciation": [ { "word": "Krankenhaus", "score": 62 } ] } }
+```
+
+- Formatos: `audio/webm`, `audio/ogg` y `audio/mp4` (Safari). Hasta 90 segundos y 3 MB. Responder en menos de 60 segundos.
+- El mismo `idempotency_key` no vuelve a procesar el audio.
+- El audio se borra apenas se analiza. Informar qué proveedor lo procesa y en qué región.
+- No devolver emociones, nervios ni seguridad: Puentes Globales las descarta igual.
+- Errores: `AUDIO_FORMAT_UNSUPPORTED`, `AUDIO_TOO_LONG`, `NO_SPEECH`.
+
+## 7. Evaluador de visas
+
+`POST /evaluations` con `type: "visa_eligibility"`, según el formato ya enviado. Las respuestas que la gente ya cargó están guardadas y se califican solas al encenderlo.
 
 ## Cómo sabemos que está
 

@@ -5,6 +5,7 @@ import {
   ErrorValidacion, manejar, fijarPrecio, quitarPrecio, crearCombo, editarCombo, borrarCombo, listarCombos,
   estadoPagos, guardarPago, quitarPago
 } from '../services/marcaBlancaAdmin.js';
+import { liquidacionDe, ErrorLiquidacion } from '../services/pagos/liquidaciones.js';
 
 // Panel de cada empresa: /api/v1/empresa/:slug/… (admins de la empresa o superadmin).
 const router = Router({ mergeParams: true });
@@ -60,6 +61,12 @@ router.put('/pagos/:metodo', manejar(async req => {
   await auditar(req.user.email, 'configurar_pago', null, { org: req.org.slug, metodo: req.params.metodo });
 }));
 router.delete('/pagos/:metodo', manejar(req => quitarPago(req.org.id, req.params.metodo)));
+
+// Liquidación del mes (solo lectura): cuánto vendió y qué saldo tiene con Puentes Globales.
+router.get('/liquidaciones', manejar(async req => {
+  try { return { items: await liquidacionDe(req.query.mes, req.org.id) }; }
+  catch (e) { throw e instanceof ErrorLiquidacion ? new ErrorValidacion(e.message) : e; }
+}));
 
 // Candidatos de la empresa (solo los suyos). Cada consulta queda registrada.
 router.get('/candidatos', manejar(async req => {

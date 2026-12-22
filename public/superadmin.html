@@ -19,6 +19,7 @@
     <button type="button" data-tab="s-catalogo">Comisión y catálogo</button>
     <button type="button" data-tab="s-combos">Combos de la plataforma</button>
     <button type="button" data-tab="s-pagos">Medios de pago de la plataforma</button>
+    <button type="button" data-tab="s-liquidaciones">Liquidaciones</button>
   </div>
 </nav>
 
@@ -58,12 +59,20 @@
     <h2 id="t-pagos">Medios de pago de la plataforma</h2>
     <div id="pagos"></div>
   </section>
+
+  <section id="s-liquidaciones" aria-labelledby="t-liquidaciones">
+    <h2 id="t-liquidaciones">Liquidación mensual con las empresas</h2>
+    <p class="hint">Cobros con tu cuenta: le debés a la empresa el monto menos la comisión. Cobros con la cuenta de la empresa: te debe la comisión. Lo que Stripe ya repartió se informa y no suma saldo. Marcar como liquidado no mueve dinero: registra que ya se pagó o se cobró.</p>
+    <div id="liquidaciones"></div>
+  </section>
 </main>
 
 <script>
 const { $, el, api, aviso, precioTxt } = PANEL;
 let datos = null;
 PANEL.pestañas($('#tabs'), [...document.querySelectorAll('main > section')]);
+
+document.querySelector('[data-tab="s-liquidaciones"]').addEventListener('click', () => PANEL.liquidaciones($('#liquidaciones'), { base: '/superadmin', puedeCerrar: true }));
 
 async function cargar() {
   datos = await api('/superadmin/resumen');
@@ -77,22 +86,26 @@ async function cargar() {
 
 function pintarOrgs() {
   const tabla = $('#t-orgs');
-  tabla.replaceChildren(el('thead', {}, el('tr', {}, ['Empresa', 'Enlace', 'Dominio propio', 'Comisión %', 'Estado', ''].map(t => el('th', { text: t })))));
+  tabla.replaceChildren(el('thead', {}, el('tr', {}, ['Empresa', 'Enlace', 'Dominio propio', 'Comisión %', 'Cuenta Stripe (reparto automático)', 'Estado', ''].map(t => el('th', { text: t })))));
   const tbody = el('tbody');
-  if (!datos.orgs.length) tbody.append(el('tr', {}, el('td', { colspan: '6', class: 'hint', text: 'Todavía no hay empresas.' })));
+  if (!datos.orgs.length) tbody.append(el('tr', {}, el('td', { colspan: '7', class: 'hint', text: 'Todavía no hay empresas.' })));
   for (const o of datos.orgs) {
     const comision = el('input', { type: 'number', min: '0', max: '100', step: '0.5', value: o.comision_pct ?? '', placeholder: `${datos.comision_pct} (plataforma)`, 'aria-label': `Comisión de ${o.nombre}`, style: 'width:120px' });
     const dominio = el('input', { value: o.dominio || '', placeholder: 'empleo.empresa.com', 'aria-label': `Dominio de ${o.nombre}` });
+    const stripeCuenta = el('input', { value: o.stripe_cuenta || '', placeholder: 'acct_…', 'aria-label': `Cuenta conectada de Stripe de ${o.nombre}`, style: 'width:170px' });
     tbody.append(el('tr', {},
       el('td', {}, el('strong', { text: o.nombre }), el('div', { class: 'hint', text: o.slug })),
       el('td', {}, el('a', { href: `/?org=${o.slug}`, target: '_blank', rel: 'noopener', text: 'Ver sitio' }), ' · ', el('a', { href: `empresa.html?empresa=${o.slug}`, target: '_blank', rel: 'noopener', text: 'Panel' })),
       el('td', {}, dominio),
       el('td', {}, comision),
+      el('td', {}, stripeCuenta),
       el('td', {}, el('span', { class: `pill ${o.activa ? 'ok' : 'off'}`, text: o.activa ? 'Activa' : 'Pausada' })),
       el('td', {}, el('div', { class: 'acciones' },
         el('button', { class: 'btn small', text: 'Guardar', onclick: async () => {
           try {
-            await api(`/superadmin/orgs/${o.id}`, { method: 'PATCH', body: { comision_pct: comision.value === '' ? null : Number(comision.value), dominio: dominio.value.trim().toLowerCase() || null } });
+            await api(`/superadmin/orgs/${o.id}`, { method: 'PATCH', body: { comision_pct: comision.value === '' ? null : Number(comision.value), dominio: dominio.value.trim().toLowerCase() || null,
+              // Solo si cambió: la columna existe recién después de la migración 20261222.
+              ...(stripeCuenta.value.trim() !== (o.stripe_cuenta || '') ? { stripe_cuenta: stripeCuenta.value.trim() } : {}) } });
             aviso(`${o.nombre}: guardado.`); cargar();
           } catch (e) { aviso(e.message, 'err'); }
         } }),

@@ -122,6 +122,65 @@ export class ReedAdapter {
   }
 }
 
+// Jooble busca en más de 60 países. El país va en inglés y dentro de "location".
+const paisEnIngles = codigo => new Intl.DisplayNames(['en'], { type: 'region' }).of(codigo.toUpperCase());
+
+export class JoobleAdapter {
+  static cubre(destino) { return Boolean(destino) && destino !== 'remoto'; }
+
+  static async fetchJobs(query = '', location = '', ctx = {}) {
+    const cfg = API_SOURCES.jooble;
+    const destino = ctx.destino ?? resolverDestino(location);
+    if (!cfg || !cfg.enabled || !JoobleAdapter.cubre(destino)) return [];
+    const terminos = terminosPara(ctx, [DESTINOS[destino].idiomas[0]], query);
+    const res = await fetch(`${cfg.url}/${cfg.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keywords: terminos.slice(0, 3).join(' OR '), location: paisEnIngles(destino) })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return (data.jobs || []).filter(j => j.link).slice(0, 20).map(j => ({
+      id: `jooble_${j.id}`,
+      title: limpiar(j.title, 200).replace(/\.\.\.$/, '') || 'Oferta de Empleo',
+      company: j.company || 'Empresa Confidencial',
+      location: j.location || DESTINOS[destino].nombre,
+      description: limpiar(j.snippet),
+      url: j.link,
+      source: 'Jooble',
+      tags: [j.type || 'General'],
+      created_at: j.updated,
+      pais: destino
+    }));
+  }
+}
+
+export class ArbeitsagenturAdapter {
+  static cubre(destino) { return !destino || destino === 'de'; }
+
+  static async fetchJobs(query = '', location = '', ctx = {}) {
+    const cfg = API_SOURCES.arbeitsagentur;
+    if (!cfg || !cfg.enabled) return [];
+    const [was] = terminosPara(ctx, ['de'], query);
+    const res = await fetch(`${cfg.url}?page=1&size=20${was ? `&was=${encodeURIComponent(was)}` : ''}`, { headers: { 'X-API-Key': 'jobboerse-jobsuche' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return (data.stellenangebote || []).filter(j => j.refnr).map(j => ({
+      id: `arbeitsagentur_${j.refnr}`,
+      title: j.titel || j.beruf || 'Oferta de Empleo',
+      company: j.arbeitgeber || 'Empresa Confidencial',
+      location: [j.arbeitsort?.ort, j.arbeitsort?.region].filter(Boolean).join(', ') || 'Alemania',
+      description: j.beruf || '',
+      // externeUrl la carga quien publica: solo se acepta si es una dirección web.
+      url: /^https?:\/\//.test(j.externeUrl || '') ? j.externeUrl : `https://www.arbeitsagentur.de/jobsuche/jobdetail/${encodeURIComponent(j.refnr)}`,
+      source: 'Bundesagentur für Arbeit',
+      tags: [j.beruf || 'Alemania'],
+      created_at: j.aktuelleVeroeffentlichungsdatum,
+      pais: 'de'
+    }));
+  }
+}
+
 export class FindWorkAdapter {
   static cubre(destino) { return !destino || ['remoto', 'de', 'fr', 'nl', 'gb', 'ie', 'no'].includes(destino); }
 
@@ -303,6 +362,8 @@ export class RssAdapter {
 export const ADAPTERS = {
   adzuna: AdzunaAdapter,
   reed: ReedAdapter,
+  jooble: JoobleAdapter,
+  arbeitsagentur: ArbeitsagenturAdapter,
   findwork: FindWorkAdapter,
   himalayas: HimalayasAdapter,
   arbeitnow: ArbeitnowAdapter,

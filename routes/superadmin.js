@@ -6,6 +6,7 @@ import {
 import {
   ErrorValidacion, manejar, crearCombo, editarCombo, borrarCombo, listarCombos, estadoPagos, guardarPago, quitarPago
 } from '../services/marcaBlancaAdmin.js';
+import { liquidacionDe, cerrar, ErrorLiquidacion } from '../services/pagos/liquidaciones.js';
 
 // Superadmin de Puentes Globales (SUPER_ADMIN_EMAILS): empresas, comisiones, catálogo base,
 // combos y medios de pago de la plataforma (respaldo de las empresas que no tienen los suyos).
@@ -58,6 +59,11 @@ router.patch('/orgs/:id', manejar(async req => {
     exigir(b.dominio === null || b.dominio === '' || /^(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$/.test(b.dominio), 'El dominio no es válido (ej.: empleo.agencia.com).');
     cambios.dominio = b.dominio || null;
   }
+  // Cuenta conectada de Stripe: activa el reparto automático en los cobros de la plataforma.
+  if (b.stripe_cuenta !== undefined) {
+    exigir(!b.stripe_cuenta || /^acct_[A-Za-z0-9]{8,40}$/.test(b.stripe_cuenta), 'La cuenta conectada de Stripe empieza con acct_.');
+    cambios.stripe_cuenta = b.stripe_cuenta || null;
+  }
   for (const c of ['color_primario', 'color_acento']) if (b[c] !== undefined) { exigir(colorValido(b[c]), 'Colores en formato #RRGGBB.'); cambios[c] = b[c]; }
   exigir(Object.keys(cambios).length, 'No hay cambios para guardar.');
   await actualizar('pg_organizaciones', `id=eq.${req.params.id}`, cambios);
@@ -93,6 +99,21 @@ router.delete('/orgs/:id/miembros/:userId', manejar(async req => {
   exigir(UUID.test(req.params.id) && UUID.test(req.params.userId), 'Miembro no encontrado.');
   await borrar('pg_org_miembros', `org_id=eq.${req.params.id}&user_id=eq.${req.params.userId}`);
 }));
+
+/* ─── Liquidación mensual ────────────────────────────────────────────────── */
+const deLiquidacion = fn => fn().catch(e => { throw e instanceof ErrorLiquidacion ? new ErrorValidacion(e.message) : e; });
+
+router.get('/liquidaciones', manejar(req => deLiquidacion(async () => {
+  const [items, orgs] = await Promise.all([liquidacionDe(req.query.mes), seleccionar('pg_organizaciones', 'select=id,nombre,slug')]);
+  return { items: items.map(i => ({ ...i, empresa: orgs.find(o => o.id === i.org_id)?.nombre || i.org_id })) };
+})));
+
+router.post('/liquidaciones', manejar(req => deLiquidacion(async () => {
+  const { mes, org_id, moneda, nota } = req.body || {};
+  const saldo = await cerrar({ mes, orgId: org_id, moneda, nota, por: req.user.email });
+  await auditar(req.user.email, 'cerrar_liquidacion', null, { mes, org_id, moneda, saldo });
+  return { saldo };
+})));
 
 /* ─── Plataforma: comisión, catálogo base, combos y medios de pago ───────── */
 router.put('/plataforma', manejar(async req => {

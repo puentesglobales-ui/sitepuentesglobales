@@ -20,6 +20,7 @@
     <button type="button" data-tab="s-combos">Combos</button>
     <button type="button" data-tab="s-pagos">Medios de pago</button>
     <button type="button" data-tab="s-candidatos">Candidatos</button>
+    <button type="button" data-tab="s-liquidaciones">Liquidación</button>
   </div>
 </nav>
 
@@ -58,6 +59,12 @@
   <section id="s-pagos" aria-labelledby="t-pagos">
     <h2 id="t-pagos">Medios de pago</h2>
     <div id="pagos"></div>
+  </section>
+
+  <section id="s-liquidaciones" aria-labelledby="t-liq">
+    <h2 id="t-liq">Liquidación mensual</h2>
+    <p class="hint">Tus ventas aprobadas del mes y el saldo con Puentes Globales.</p>
+    <div id="liquidaciones"></div>
   </section>
 
   <section id="s-candidatos" aria-labelledby="t-cands">
@@ -156,6 +163,7 @@ async function cargarCandidatos() {
     tabla.append(tbody);
   } catch (e) { tabla.replaceChildren(el('tr', {}, el('td', { text: e.message }))); }
 }
+document.querySelector('[data-tab="s-liquidaciones"]').addEventListener('click', () => PANEL.liquidaciones($('#liquidaciones'), { base }));
 document.querySelector('[data-tab="s-candidatos"]').addEventListener('click', cargarCandidatos);
 
 (async () => {

@@ -59,19 +59,18 @@ Marcar `[x]` al terminar y pasarla a "Hecho".
 | 30 | Datos en la UE y contrato de tratamiento de datos con sus proveedores de IA | — |
 
 ### F. Código (Puentes Globales)
-| # | Tarea | Tiempo real aprox. | Depende de |
-|---|---|---|---|
-| 31 | Banco de preguntas del test de CI y de la prueba de etiquetado, que se mezclan por persona para que no se puedan copiar | 1–2 h | — |
-| 32 | **Audio con Alex IO en idiomas y en el simulador**: grabar la respuesta en el navegador, enviarla por el servidor a Alex IO, reproducir la voz de Alex IO, mostrar las métricas (ritmo, pausas, muletillas, pronunciación por palabra) en cada turno y en el resultado final; permiso explícito de voz con historial; el audio no se guarda en Puentes Globales. El dictado y la voz del navegador (ya publicados) quedan como respaldo | 3–4 h | 21, 25 |
-| 33 | Base de ofertas propia con actualización programada, filtros (contrato, jornada, salario, remoto, visa, idioma) y alertas por email (solo con permiso) | 4–6 h | — |
-| 34 | Pagos: reparto automático de la comisión, liquidación mensual de empresas con medios propios y renovación automática de productos mensuales | 4–6 h | 12 |
-| 35 | Portal de empresas: registro verificado, ofertas propias, candidatos que encajan (solo con permiso), registro de cada envío y aviso a la persona; planes pagos para empresas | 4–6 h | 33 |
-| 36 | CV adaptado a cada oferta con IA (no inventa; la persona aprueba), versión ATS del PDF, subir CV o LinkedIn, escáner ATS antes y después | 3–4 h | 14, 19 |
-| 37 | Recordatorio a quien dejó el CV a medias y ofertas recomendadas según el perfil (solo con permiso) | 1–2 h | 33 |
-| 38 | Sumar fuentes de ofertas: Jooble, Careerjet, Agencia Federal de Empleo de Alemania (pedir acceso: Usuario) | 1–2 h | 33 |
-| 39 | Apuntar el sitio al Supabase de la UE y corregir nombre y región en `render.yaml` | 30 min | 11 |
+| # | Tarea | Depende de |
+|---|---|---|
+| 35b | Planes pagos para empresas en el portal (publicar, destacar, acceder a la base) | Precios: Usuario |
+| 38b | Fuente Careerjet: su API pide mandar la IP de cada visitante; decidir si se acepta | Usuario + Abogado |
+| 39 | Apuntar el sitio al Supabase de la UE | 11 |
+| 40 | Reparto automático con Mercado Pago y PayPal, y suscripciones con esos medios (exigen aprobación de cada proveedor como plataforma) | Usuario |
 
 ## Hecho
+- [x] Pagos (tarea 34): renovación automática con Stripe y cancelación desde "Mis datos", reparto automático con Stripe Connect, liquidación mensual en superadmin y panel de empresa, reembolsos que cortan el acceso y aviso de vencimiento. Apagado hasta `PAGOS_SUSCRIPCIONES=1` y la migración 20261222.
+- [x] Importar CV o perfil de LinkedIn en PDF (tarea 36): el PDF se lee en el navegador y lo que no figura en el texto se descarta. Ofertas recomendadas según el CV en `alertas.html` (tarea 37). Fuentes Jooble y Agencia alemana (tarea 38), apagadas hasta cargar sus variables.
+- [x] Práctica con voz de Alex IO (tarea 32): grabación, transcripción, métricas y resumen final. Apagada hasta `ALEXIO_VOZ=1`. Evaluaciones de visa pendientes: se califican solas por cron.
+- [x] Base de ofertas, alertas, portal de empresas y CV adaptado con IA (tareas 33, 35 y 36, noviembre).
 - [x] Contenido del simulador (8 entrevistas, 40 rondas) y de idiomas (inglés y alemán A1–B2, 48 lecciones), rúbricas propuestas y pedido único para Alex IO (`docs/CONTENIDO-PRACTICA.md`, `docs/PEDIDO-ALEXIO.md`). Puentes Globales guarda el avance de idiomas y puede mandar idioma, país, dificultad, CV y lección de inicio: apagado hasta `ALEXIO_CONTEXTO=1`. Falta: aprobación del dueño y que Alex IO lo cargue (tareas 15, 16, 24, 26 y 27).
 - [x] Evaluador de visas con respuestas escritas (`evaluador-visa.html`, tabla `pg_evaluaciones`): con cuenta, hasta 3 por día; se guardan siempre y, con `ALEXIO_EVALUADOR=1`, la IA de Alex IO devuelve puntaje, visas que encajan, qué falta y próximos pasos. Reemplaza al cálculo de 3 listas del inicio.
 - [x] Voz con funciones del navegador en idiomas y simulador: escuchar cada respuesta, leerlas solas, dictar la respuesta y aviso cuando no se entendió claro (sin grabar ni guardar audio).

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireUser } from '../services/usage.js';
 import { adminDisponible, seleccionar, insertar, actualizar } from '../services/supabaseAdmin.js';
 import { resolverOrg } from '../services/marcaBlanca.js';
+import { tokenValido } from '../services/ofertasRunner.js';
 import { evaluadorDisponible, evaluarVisa, normalizarEvaluacionVisa, ErrorMotor } from '../services/alexioMotor.js';
 
 // Evaluador de elegibilidad para visas de trabajo: la persona escribe sus respuestas y la
@@ -73,6 +74,27 @@ router.post('/visa', requireUser, requireServidor, async (req, res) => {
     console.error('evaluador:', err.message);
     res.status(500).json({ success: false, error: 'No pudimos guardar tus respuestas. Probá de nuevo en unos minutos.' });
   }
+});
+
+// Cron: califica las que quedaron pendientes (Alex IO apagado o caído). De a pocas, las más
+// viejas primero. Si Alex IO falla se corta: seguir sería insistirle a un servicio caído.
+router.post('/pendientes', async (req, res) => {
+  const esperado = (process.env.OFERTAS_SYNC_TOKEN || '').trim();
+  if (!esperado) return res.status(503).json({ success: false, motivo: 'falta configurar el token del cron' });
+  if (!tokenValido(req.get('x-sync-token'), esperado)) return res.status(401).json({ success: false, motivo: 'token inválido' });
+  if (!adminDisponible() || !evaluadorDisponible()) return res.status(503).json({ success: false, motivo: 'el evaluador no está encendido' });
+  const r = { evaluadas: 0, fallo: null };
+  try {
+    for (const e of await seleccionar('pg_evaluaciones', 'select=*&estado=eq.pendiente&order=created_at.asc&limit=20')) {
+      const resultado = normalizarEvaluacionVisa(await evaluarVisa({ userId: e.user_id, orgRef: null, respuestas: e.respuestas }));
+      await actualizar('pg_evaluaciones', `id=eq.${e.id}`, { estado: 'evaluada', resultado, puntaje: resultado.puntaje, evaluada_at: new Date().toISOString() });
+      r.evaluadas++;
+    }
+  } catch (err) {
+    r.fallo = err.code || 'ERROR';
+    console.error('Evaluaciones pendientes:', err.message);
+  }
+  res.json({ success: !r.fallo, ...r });
 });
 
 export default router;

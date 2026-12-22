@@ -5,8 +5,8 @@
  * y confirmar el pago consultando al propio proveedor. La venta solo se aprueba con lo que
  * informa el proveedor, nunca con lo que dice el navegador.
  *
- * Pagos únicos: los productos mensuales dan 30 días de acceso por pago (sin renovación
- * automática todavía).
+ * Los productos mensuales dan 30 días de acceso por pago. Con Stripe la persona puede elegir
+ * la renovación automática (suscripción): ver suscripciones.js.
  */
 import crypto from 'node:crypto';
 
@@ -31,9 +31,11 @@ export const aMenor = (monto, moneda) => Math.round(Number(monto) * (SIN_DECIMAL
 export const deMenor = (monto, moneda) => Number(monto) / (SIN_DECIMALES.has(moneda.toUpperCase()) ? 1 : 100);
 
 export const stripe = {
-  async crearCheckout({ secretos, venta, urls }) {
+  // renovar: suscripción mensual. reparto: { cuenta: 'acct_…', pct, comision } para transferirle
+  // a la empresa su parte en el momento (Stripe Connect).
+  async crearCheckout({ secretos, venta, urls, renovar = false, reparto = null }) {
     const p = new URLSearchParams();
-    p.set('mode', 'payment');
+    p.set('mode', renovar ? 'subscription' : 'payment');
     p.set('success_url', urls.exito);
     p.set('cancel_url', urls.cancelado);
     p.set('client_reference_id', venta.id);
@@ -42,6 +44,16 @@ export const stripe = {
     p.set('line_items[0][price_data][currency]', venta.moneda.toLowerCase());
     p.set('line_items[0][price_data][unit_amount]', String(aMenor(venta.monto, venta.moneda)));
     p.set('line_items[0][price_data][product_data][name]', venta.titulo);
+    if (renovar) {
+      p.set('line_items[0][price_data][recurring][interval]', 'month');
+      p.set('subscription_data[metadata][venta_id]', venta.id);
+    }
+    if (reparto) {
+      const raiz = renovar ? 'subscription_data' : 'payment_intent_data';
+      p.set(`${raiz}[transfer_data][destination]`, reparto.cuenta);
+      if (renovar && reparto.pct > 0) p.set(`${raiz}[application_fee_percent]`, String(reparto.pct));
+      if (!renovar && reparto.comision > 0) p.set(`${raiz}[application_fee_amount]`, String(aMenor(reparto.comision, venta.moneda)));
+    }
     const s = await pedirJson('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${secretos.secret_key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -57,8 +69,22 @@ export const stripe = {
     }, 'Stripe');
     return {
       aprobado: s.payment_status === 'paid', venta_id: s.client_reference_id || s.metadata?.venta_id,
-      referencia: s.payment_intent || s.id, monto: deMenor(s.amount_total, s.currency || ''), moneda: String(s.currency || '').toUpperCase()
+      ...stripe.referenciasDe(s), monto: deMenor(s.amount_total, s.currency || ''), moneda: String(s.currency || '').toUpperCase()
     };
+  },
+
+  // En una suscripción el pago se identifica por la factura (no hay payment_intent en la sesión).
+  referenciasDe: s => ({ referencia: s.payment_intent || s.invoice || s.id, suscripcion: s.subscription || null }),
+
+  // La factura trae la suscripción en un campo distinto según la versión de la API de la cuenta.
+  suscripcionDeFactura: f => f.subscription || f.parent?.subscription_details?.subscription || null,
+
+  async cancelarSuscripcion(secretos, id, { yaMismo }) {
+    if (!/^sub_\w{8,}$/.test(String(id))) throw new Error('Suscripción de Stripe no válida');
+    const url = `https://api.stripe.com/v1/subscriptions/${id}`;
+    const headers = { Authorization: `Bearer ${secretos.secret_key}`, 'Content-Type': 'application/x-www-form-urlencoded' };
+    if (yaMismo) return pedirJson(url, { method: 'DELETE', headers }, 'Stripe');
+    return pedirJson(url, { method: 'POST', headers, body: 'cancel_at_period_end=true' }, 'Stripe');
   },
 
   // Firma "t=<timestamp>,v1=<hmac>" con el webhook secret. Tolerancia de 5 minutos.
@@ -94,7 +120,7 @@ export const mercadopago = {
     const p = await pedirJson(`https://api.mercadopago.com/v1/payments/${pagoId}`, {
       headers: { Authorization: `Bearer ${secretos.access_token}` }
     }, 'Mercado Pago');
-    return { aprobado: p.status === 'approved', venta_id: p.external_reference, referencia: String(p.id), monto: Number(p.transaction_amount), moneda: String(p.currency_id || '').toUpperCase() };
+    return { aprobado: p.status === 'approved', reembolsado: ['refunded', 'charged_back'].includes(p.status), venta_id: p.external_reference, referencia: String(p.id), monto: Number(p.transaction_amount), moneda: String(p.currency_id || '').toUpperCase() };
   }
 };
 

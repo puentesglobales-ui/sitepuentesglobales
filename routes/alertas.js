@@ -49,7 +49,7 @@ router.post('/', requireUser, async (req, res) => {
 
         let emailEnviado = false;
         if (emailDisponible()) {
-            const base = process.env.PUBLIC_BASE_URL || 'https://sitepuentesglobales.onrender.com';
+            const base = process.env.PUBLIC_BASE_URL || process.env.PUBLIC_URL || 'https://sitepuentesglobales.onrender.com';
             const enlace = `${base}/api/v1/alertas/confirmar?token=${encodeURIComponent(token)}`;
             try {
                 await enviarEmail({

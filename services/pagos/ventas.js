@@ -55,6 +55,12 @@ export async function filaDeCuenta(cuentaClave, metodo) {
   return fila;
 }
 
+export function filtroCuenta(clave) {
+  if (clave === 'plataforma') return 'cuenta=eq.plataforma';
+  exigir(/^[0-9a-f-]{36}$/i.test(String(clave)), 'Cuenta no válida.');
+  return `cuenta=eq.empresa&org_id=eq.${clave}`;
+}
+
 export const claveCuenta = venta => (venta.cuenta === 'empresa' ? venta.org_id : 'plataforma');
 
 export async function comisionPara(org) {
@@ -64,11 +70,18 @@ export async function comisionPara(org) {
   return Number(p?.comision_pct ?? 0);
 }
 
+// Reparto automático: solo en cobros con Stripe de la plataforma y si la empresa tiene su
+// cuenta conectada. En el resto, la liquidación es mensual (liquidaciones.js).
+export const repartoPara = ({ org, metodo, cuenta, venta }) => (org?.stripe_cuenta && metodo === 'stripe' && cuenta === 'plataforma'
+  ? { cuenta: org.stripe_cuenta, pct: Number(venta.comision_pct), comision: Number(venta.comision_monto) } : null);
+
 export async function crearVenta({ user, org, compra, metodo, cuenta }) {
   const pct = await comisionPara(org);
+  const conReparto = Boolean(repartoPara({ org, metodo, cuenta, venta: {} }));
   const [venta] = await insertar('pg_ventas', [{
     org_id: org ? org.id : null, user_id: user.id, concepto: compra.concepto, monto: compra.monto, moneda: compra.moneda,
-    metodo, cuenta, comision_pct: pct, comision_monto: redondear(compra.monto * pct / 100), estado: 'pendiente', items: compra.items
+    metodo, cuenta, comision_pct: pct, comision_monto: redondear(compra.monto * pct / 100), estado: 'pendiente', items: compra.items,
+    ...(conReparto ? { reparto: true } : {})
   }], { devolver: true });
   return { ...venta, titulo: compra.titulo };
 }
@@ -97,16 +110,34 @@ export async function aprobarVenta(ventaId, pago) {
   const cambiadas = await actualizar('pg_ventas', `id=eq.${venta.id}&estado=eq.pendiente`,
     { estado: 'aprobada', referencia: pago.referencia || null, aprobada_at: new Date().toISOString() }, { devolver: true });
   if (!cambiadas.length) return { venta, yaAprobada: true };
-  await otorgarAccesos(venta);
+  await otorgarAccesos({ ...venta, renueva: Boolean(pago.suscripcion) });
   return { venta: { ...venta, estado: 'aprobada' }, yaAprobada: false };
 }
 
+// El proveedor devolvió el dinero (reembolso total o contracargo): se corta el acceso.
+// cuenta: la que avisa. Cada empresa firma sus propios avisos, así que solo puede tocar sus ventas.
+export async function reembolsarVenta(metodo, referencias, cuenta, ahora = new Date()) {
+  const refs = [...new Set(referencias.filter(r => /^[\w-]{1,80}$/.test(String(r || ''))))];
+  if (!refs.length) return null;
+  const [venta] = await actualizar('pg_ventas', `metodo=eq.${metodo}&referencia=in.(${refs.join(',')})&estado=eq.aprobada&${filtroCuenta(cuenta)}`, { estado: 'reembolsada' }, { devolver: true });
+  if (!venta) return null;
+  await actualizar('pg_accesos', `venta_id=eq.${venta.id}`, { vence: ahora.toISOString() });
+  return venta;
+}
+
+// Un mes puede tener 31 días y Stripe puede tardar en cobrar: margen para no cortar el acceso
+// entre una renovación y la siguiente. No se acumula.
+export const DIAS_RENOVACION = 34;
+
 // Pago único: acceso sin vencimiento. Mensual: 30 días, que se suman si ya tenía acceso vigente.
+// Renovación de una suscripción (venta.renueva): hasta 34 días desde hoy.
 export async function otorgarAccesos(venta, ahora = new Date()) {
   const filas = [];
   for (const item of venta.items || []) {
     let vence = null;
-    if (item.periodo === 'mes') {
+    if (item.periodo === 'mes' && venta.renueva) {
+      vence = new Date(ahora.getTime() + DIAS_RENOVACION * 24 * 60 * 60 * 1000).toISOString();
+    } else if (item.periodo === 'mes') {
       const vigentes = await seleccionar('pg_accesos', `select=vence&user_id=eq.${venta.user_id}&producto=eq.${item.producto}&vence=gt.${ahora.toISOString()}&order=vence.desc&limit=1`);
       const desde = vigentes[0]?.vence ? new Date(vigentes[0].vence) : ahora;
       vence = new Date(desde.getTime() + DIAS_POR_MES * 24 * 60 * 60 * 1000).toISOString();

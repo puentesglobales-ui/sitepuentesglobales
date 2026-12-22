@@ -83,7 +83,7 @@
         const precio = (p, m) => `${Number(p).toLocaleString('es-AR', { maximumFractionDigits: 2 })} ${m}`;
 
         // Compra: pide cuenta, crea el pago en el servidor (precio del servidor) y va al proveedor.
-        async function comprar(tipo, id, metodo, boton) {
+        async function comprar(tipo, id, metodo, boton, renovar) {
             const user = (await PG_AUTH.getUser()) || (await PG_AUTH.openModal());
             if (!user) return;
             const texto = boton.textContent;
@@ -98,7 +98,7 @@
                         Authorization: `Bearer ${await PG_AUTH.getToken()}`,
                         ...(cfg.marca && cfg.marca.slug ? { 'x-org': cfg.marca.slug } : {})
                     },
-                    body: JSON.stringify({ tipo, id, metodo })
+                    body: JSON.stringify({ tipo, id, metodo, ...(renovar ? { renovar: true } : {}) })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.error || 'No pudimos iniciar el pago.');
@@ -147,11 +147,21 @@
                 btn.textContent = 'Pago online muy pronto';
                 botones.append(btn);
             }
+            // Renovación automática: solo Stripe y productos mensuales. Empieza desmarcada.
+            let renovar = null;
+            if (PG_MARCA.config && PG_MARCA.config.suscripciones && periodo === 'mes' && pagos.some(p => p.metodo === 'stripe')) {
+                renovar = document.createElement('input');
+                renovar.type = 'checkbox';
+                const etiqueta = document.createElement('label');
+                etiqueta.style.cssText = 'display:flex; gap:0.5rem; align-items:flex-start; font-size:0.85rem; color:#475569; cursor:pointer;';
+                etiqueta.append(renovar, `Renovar cada mes por ${precio(monto, moneda)}. Se cobra solo hasta que canceles desde "Mis datos". Solo con Stripe.`);
+                botones.append(etiqueta);
+            }
             for (const p of pagos) {
                 const btn = document.createElement('button');
                 btn.className = 'btn-plan';
                 btn.textContent = pagos.length > 1 ? `Pagar con ${p.nombre}` : 'Comprar';
-                btn.addEventListener('click', () => comprar(tipo, id, p.metodo, btn));
+                btn.addEventListener('click', () => comprar(tipo, id, p.metodo, btn, Boolean(renovar && renovar.checked && p.metodo === 'stripe')));
                 botones.append(btn);
             }
             if (pagos.length === 1) nota.textContent = `Pagás con ${pagos[0].nombre}${pagos[0].modo === 'prueba' ? ' (modo de prueba)' : ''}`;

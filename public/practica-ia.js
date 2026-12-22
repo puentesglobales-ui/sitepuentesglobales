@@ -172,11 +172,21 @@ window.PRACTICA = (function () {
             raiz.replaceChildren(...cabecera(), prueba, mensaje ? aviso(mensaje, 'info') : '', form, historial());
         }
 
+        // "120 palabras por minuto · 2 pausas largas · 3 muletillas"
+        const textoMetricas = v => [
+            v.palabras_por_minuto !== null && `${v.palabras_por_minuto} palabras por minuto`,
+            v.pausas_largas !== null && `${v.pausas_largas} ${v.pausas_largas === 1 ? 'pausa larga' : 'pausas largas'}`,
+            v.muletillas !== null && `${v.muletillas} ${v.muletillas === 1 ? 'muletilla' : 'muletillas'}`
+        ].filter(Boolean).join(' · ');
+
         function burbuja(m, lang) {
             const ev = m.evaluacion;
+            const flojas = m.metricas ? (m.metricas.pronunciacion || []).filter(p => p.puntaje < 70).map(p => p.palabra) : [];
             return el('div', { class: `msg ${m.rol === 'ia' ? 'ia' : 'yo'}` },
                 el('div', { text: m.texto }),
                 m.rol === 'ia' && lang && puedeLeer ? el('button', { type: 'button', class: 'escuchar', text: '🔊 Escuchar', onclick: () => leer(m.texto, lang) }) : '',
+                m.metricas ? el('div', { class: 'sub', text: `🎙️ ${textoMetricas(m.metricas)}` }) : '',
+                flojas.length ? el('div', { class: 'sub', text: `Pronunciación para practicar: ${flojas.slice(0, 6).join(', ')}` }) : '',
                 ev && ev.has_mistake ? el('div', { class: 'correccion' },
                     el('strong', { text: '💡 Para mejorar: ' }),
                     ev.corrected_text ? el('span', { class: 'corregido', text: ev.corrected_text }) : '',
@@ -189,13 +199,16 @@ window.PRACTICA = (function () {
             const caja = el('div', { class: 'chat', 'aria-live': 'polite' }, sesion.mensajes.map(m => burbuja(m, lang)));
             const entrada = el('textarea', { maxlength: '2000', rows: '3', placeholder: lang && Reconocimiento ? 'Escribí o tocá 🎤 Hablar para responder en voz alta…' : 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
             const notaVoz = el('p', { class: 'sub nota-voz', role: 'status' });
-            const mic = lang ? microfono(lang, entrada, notaVoz) : '';
+            // Con el turno hablado de Alex IO se graba y se mide; si no, dicta el navegador.
+            const conVozIA = Boolean(estado.voz && navigator.mediaDevices && window.MediaRecorder);
+            const mic = conVozIA ? grabadora() : lang ? microfono(lang, entrada, notaVoz) : '';
             const autoLeer = lang && puedeLeer ? el('input', { type: 'checkbox', checked: leerPref() }) : null;
             if (autoLeer) autoLeer.addEventListener('change', () => guardarPref(autoLeer.checked));
             const controlesVoz = lang ? el('div', { class: 'voz' },
                 autoLeer ? el('label', { class: 'sub' }, autoLeer, ' Leer las respuestas en voz alta') : '',
                 notaVoz,
-                Reconocimiento ? el('p', { class: 'sub privacidad-voz', text: 'El dictado lo hace tu navegador (Chrome usa servidores de Google; Edge, de Microsoft; Safari, de Apple). Puentes Globales no graba ni guarda tu voz.' }) : '') : '';
+                conVozIA ? el('p', { class: 'sub privacidad-voz', text: 'Tu grabación se usa solo para transcribirla y medir cómo hablás. No se guarda. Podés retirar el permiso en "Mis datos".' })
+                    : Reconocimiento ? el('p', { class: 'sub privacidad-voz', text: 'El dictado lo hace tu navegador (Chrome usa servidores de Google; Edge, de Microsoft; Safari, de Apple). Puentes Globales no graba ni guarda tu voz.' }) : '') : '';
             const enviar = el('button', { type: 'button', class: 'btn', text: 'Enviar' });
             const terminar = el('button', { type: 'button', class: 'btn ghost', text: 'Terminar y ver mi resultado' });
             const msg = el('div');
@@ -233,6 +246,64 @@ window.PRACTICA = (function () {
                 if (!r.terminada) entrada.focus();
             }
 
+            // Grabar, mandar el audio y reproducir la respuesta hablada. Máximo 90 segundos.
+            function grabadora() {
+                const btn = el('button', { type: 'button', class: 'btn ghost', text: '🎙️ Responder hablando', 'aria-pressed': 'false' });
+                const reposo = () => { btn.textContent = '🎙️ Responder hablando'; btn.setAttribute('aria-pressed', 'false'); btn.disabled = false; };
+                let rec = null;
+                btn.addEventListener('click', async () => {
+                    if (rec) { rec.stop(); return; }
+                    if (ocupado || entrada.disabled) return;
+                    try {
+                        const permisos = await PG_AUTH.misPermisos();
+                        const voz = PG_AUTH.PERMISOS.find(p => p.tipo === 'voz');
+                        if (!permisos || !permisos.voz) {
+                            if (!confirm(voz.texto)) return;
+                            await PG_AUTH.cambiarPermiso('voz', true, `practica-${producto}`);
+                        }
+                        if (puedeLeer) speechSynthesis.cancel();
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        const partes = [];
+                        rec = new MediaRecorder(stream);
+                        const corte = setTimeout(() => rec && rec.stop(), 90000);
+                        rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+                        rec.onstop = () => {
+                            clearTimeout(corte);
+                            stream.getTracks().forEach(t => t.stop());
+                            const tipo = (rec.mimeType || 'audio/webm').split(';')[0];
+                            rec = null;
+                            mandarVoz(new Blob(partes, { type: tipo }), btn, reposo);
+                        };
+                        rec.start();
+                        btn.textContent = '⏹ Enviar respuesta'; btn.setAttribute('aria-pressed', 'true');
+                        notaVoz.textContent = 'Grabando… hasta 90 segundos.';
+                    } catch (e) {
+                        rec = null; reposo();
+                        notaVoz.textContent = e && e.name === 'NotAllowedError' ? 'Tu navegador no tiene permiso para usar el micrófono. Habilitalo en el candado de la barra de direcciones.' : 'No pudimos usar el micrófono. Podés escribir tu respuesta.';
+                    }
+                });
+                return btn;
+            }
+
+            async function mandarVoz(blob, btn, reposo) {
+                ocupado = true; btn.disabled = true; enviar.disabled = true; btn.textContent = 'Escuchando tu respuesta…'; notaVoz.textContent = ''; msg.replaceChildren();
+                try {
+                    const res = await fetch(`/api/v1/practica/${producto}/sesiones/${sesion.id}/turnos-voz`, {
+                        method: 'POST', body: blob, headers: { 'Content-Type': blob.type, 'x-clave': claveNueva(), Authorization: `Bearer ${await PG_AUTH.getToken()}` }
+                    });
+                    const r = await res.json().catch(() => ({ success: false, error: 'No pudimos enviar el audio. Probá de nuevo.' }));
+                    if (!res.ok || !r.success) { const e = new Error(r.error); e.code = r.code; throw e; }
+                    caja.append(burbuja({ rol: 'usuario', texto: r.dicho || '(sin transcripción)', metricas: r.metricas }), burbuja({ rol: 'ia', texto: r.respuesta, evaluacion: r.evaluacion }, lang)); bajar();
+                    if (r.audio) new Audio(`data:${r.audio.mime};base64,${r.audio.base64}`).play().catch(() => { /* el navegador bloqueó la reproducción: queda el botón Escuchar */ });
+                    else if (autoLeer && autoLeer.checked) leer(r.respuesta, lang);
+                    bloquear(r.terminada);
+                } catch (e) {
+                    msg.replaceChildren(aviso(e.message || 'No pudimos enviar el audio. Probá de nuevo.'));
+                    if (e.code === 'vencida') { bloquear(true); msg.append(el('button', { type: 'button', class: 'btn', text: 'Empezar una nueva', onclick: () => inicio() })); }
+                    else enviar.disabled = false;
+                } finally { ocupado = false; reposo(); }
+            }
+
             enviar.addEventListener('click', mandar);
             entrada.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); mandar(); } });
             terminar.addEventListener('click', async () => {
@@ -267,6 +338,8 @@ window.PRACTICA = (function () {
                         el('div', { class: 'barra' }, el('div', { style: `width:${Math.max(0, Math.min(10, Number(c.puntaje) || 0)) * 10}%` })),
                         c.comentario ? el('div', { class: 'sub', text: c.comentario }) : ''))) : '',
                     r.comentario_general ? el('div', {}, el('h3', { text: 'Comentario general' }), el('p', { text: r.comentario_general })) : '',
+                    r.voz ? el('div', {}, el('h3', { text: 'Cómo hablaste' }), el('p', { text: textoMetricas(r.voz) }),
+                        r.voz.a_practicar.length ? el('p', { class: 'sub', text: `Palabras para practicar: ${r.voz.a_practicar.join(', ')}` }) : '') : '',
                     lista('Lo que hiciste bien', r.fortalezas),
                     lista('Para mejorar', r.a_mejorar),
                     r.siguiente_paso ? el('div', { class: 'aviso info', text: `Siguiente paso: ${r.siguiente_paso}` }) : '',

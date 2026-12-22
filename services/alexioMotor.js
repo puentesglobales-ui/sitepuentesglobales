@@ -9,6 +9,7 @@
  *   ALEXIO_REF_SECRET     secreto propio para el student_ref seudónimo (nunca se manda el email)
  *   ALEXIO_PRODUCTOS      productos habilitados, separados por coma: "simulador,idiomas".
  *                         Sin la variable, los dos se muestran como "Próximamente".
+ *   ALEXIO_VOZ            "1" cuando Alex IO tenga el turno hablado y el abogado apruebe el uso.
  *   ALEXIO_CONTEXTO       "1" cuando Alex IO acepte el contexto ampliado (docs/PEDIDO-ALEXIO.md):
  *                         idioma, país, dificultad y resumen del CV en el simulador, y la lección
  *                         de inicio en idiomas. Sin ella se manda solo lo que acepta hoy.
@@ -57,10 +58,13 @@ const MENSAJES = {
   NO_CONTENT_FOR_CONTEXT: 'Todavía no hay contenido cargado para esta opción. Probá con otra.',
   RATE_LIMITED: 'Hay mucha demanda en este momento. Probá de nuevo en unos segundos.',
   NO_AI_PROVIDER_AVAILABLE: 'El servicio de IA no está disponible en este momento. Probá de nuevo en unos minutos.',
+  AUDIO_FORMAT_UNSUPPORTED: 'Tu navegador graba en un formato que no podemos usar. Probá con Chrome o Edge, o escribí la respuesta.',
+  AUDIO_TOO_LONG: 'La grabación es demasiado larga. Probá con una respuesta de hasta 90 segundos.',
+  NO_SPEECH: 'No escuchamos nada en la grabación. Probá de nuevo, más cerca del micrófono.',
   TURN_TIMEOUT: 'La respuesta tardó demasiado. Probá de nuevo.'
 };
 
-async function pedir(path, { method = 'GET', body } = {}, reintentar = false) {
+async function pedir(path, { method = 'GET', body, espera = TIMEOUT_MS } = {}, reintentar = false) {
   // Se acepta la URL con o sin /api/engine al final.
   const base = env('ALEXIO_ENGINE_URL').replace(/\/+$/, '').replace(/\/api\/engine(\/v1)?$/, '');
   const claves = [env('ALEXIO_ENGINE_KEY'), env('ALEXIO_ENGINE_KEY_2')].filter(Boolean);
@@ -74,7 +78,7 @@ async function pedir(path, { method = 'GET', body } = {}, reintentar = false) {
           method,
           headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
           body: body ? JSON.stringify(body) : undefined,
-          signal: AbortSignal.timeout(TIMEOUT_MS)
+          signal: AbortSignal.timeout(espera)
         });
       } catch (err) {
         ultimo = new ErrorMotor(503, 'RED', 'No pudimos conectar con el servicio de IA. Probá de nuevo en unos minutos.');
@@ -103,6 +107,29 @@ export function crearSesion({ producto, userId, orgRef, contexto }) {
 // Con la misma idempotency_key Alex IO devuelve la misma respuesta: el reintento es seguro.
 export function enviarTurno(sessionId, mensaje, idempotencyKey) {
   return pedir(`/sessions/${encodeURIComponent(sessionId)}/turns`, { method: 'POST', body: { text: mensaje, idempotency_key: idempotencyKey } }, true);
+}
+
+export const vozDisponible = () => motorConfigurado() && env('ALEXIO_VOZ') === '1';
+
+/**
+ * Turno hablado (contrato propuesto en docs/PEDIDO-ALEXIO.md):
+ *   POST /sessions/{id}/voice-turns { audio_base64, mime, idempotency_key }
+ *   → igual que /turns, más { transcript, reply_audio: { base64, mime }, metrics }
+ */
+export function enviarTurnoVoz(sessionId, { audio, tipo, idempotencyKey }) {
+  return pedir(`/sessions/${encodeURIComponent(sessionId)}/voice-turns`, { method: 'POST', espera: 60000, body: { audio_base64: audio.toString('base64'), mime: tipo, idempotency_key: idempotencyKey } }, true);
+}
+
+// Solo métricas observables. Cualquier otro campo que llegue (emociones, seguridad, nervios) se
+// descarta: el Reglamento europeo de IA prohíbe inferir emociones en trabajo y educación.
+export function normalizarMetricas(m) {
+  if (!m || typeof m !== 'object') return null;
+  const n = (v, max) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.round(Number(v)))) : null);
+  return {
+    palabras_por_minuto: n(m.words_per_minute, 400), pausas_largas: n(m.long_pauses, 100), muletillas: n(m.filler_words, 200),
+    pronunciacion: (Array.isArray(m.pronunciation) ? m.pronunciation : []).slice(0, 30)
+      .map(p => ({ palabra: String(p?.word || '').slice(0, 40), puntaje: n(p?.score, 100) })).filter(p => p.palabra && p.puntaje !== null)
+  };
 }
 
 // Llamarlo dos veces devuelve la misma rúbrica (already_ended: true).

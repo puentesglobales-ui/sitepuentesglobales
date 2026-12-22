@@ -104,6 +104,9 @@
     <button id="crear" type="button">Crear alerta</button>
   </div>
 
+  <h2 style="font-size:1.1rem; margin:1.75rem 0 0.75rem;">Recomendadas para vos</h2>
+  <div id="recomendadas"><p class="sub">Cargando…</p></div>
+
   <h2 style="font-size:1.1rem; margin:1.75rem 0 0.75rem;">Tus alertas</h2>
   <div id="lista"><p class="sub">Cargando…</p></div>
 </main>
@@ -166,6 +169,27 @@
       return;
     }
     lista.replaceChildren(...alertas.map(renderAlerta));
+  }
+
+  // Ofertas según el CV: solo con el permiso de recomendaciones.
+  async function cargarRecomendadas() {
+    const caja = document.getElementById('recomendadas');
+    const nota = (texto, href, enlace) => caja.replaceChildren(h('p', { class: 'sub' }, texto + ' ', href ? h('a', { href, text: enlace }) : null));
+    try {
+      const token = await window.PG_AUTH.getToken();
+      const r = await (await fetch('/api/v1/ofertas/recomendadas', { headers: { Authorization: `Bearer ${token}` } })).json();
+      if (!r.success) return nota(r.error || 'No pudimos buscar recomendaciones en este momento.');
+      if (r.motivo === 'sin_permiso') return nota('Para recomendarte ofertas necesitamos tu permiso.', 'mis-datos.html', 'Activalo en "Mis datos"');
+      if (r.motivo === 'sin_perfil') return nota('Contanos a qué puesto y país te postulás y te mostramos ofertas a tu medida.', 'cv.html', 'Armar mi CV');
+      if (!r.ofertas.length) return nota(`Todavía no encontramos ofertas de ${r.puesto} en tus países. Creá una alerta y te avisamos.`);
+      caja.replaceChildren(...r.ofertas.map(o => h('div', { class: 'tarjeta alerta' },
+        h('div', { class: 'datos' },
+          h('div', {}, h('b', { text: o.titulo })),
+          h('div', { text: [o.empresa, o.ubicacion].filter(Boolean).join(' · ') }),
+          o.motivos.length ? h('div', { text: `✓ ${o.motivos.join(' · ')}` }) : null),
+        // El enlace lo carga un tercero: solo se abre si es una dirección web.
+        /^https?:\/\//i.test(o.url || '') ? h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer', text: 'Ver oferta →' }) : null)));
+    } catch (_) { nota('No pudimos buscar recomendaciones en este momento.'); }
   }
 
   function renderAlerta(a) {
@@ -233,7 +257,7 @@
     try {
       await window.PG_AUTH.requireAuth();
       document.getElementById('email').value = '';
-      await cargar();
+      await Promise.all([cargar(), cargarRecomendadas()]);
     } catch (err) {
       console.error('No se pudo iniciar la página de alertas:', err && err.message);
     }

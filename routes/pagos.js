@@ -4,8 +4,11 @@ import { adminDisponible, actualizar } from '../services/supabaseAdmin.js';
 import { resolverOrg } from '../services/marcaBlanca.js';
 import { PROVEEDORES, stripe, mercadopago, paypal, deMenor } from '../services/pagos/proveedores.js';
 import {
-  ErrorPago, armarCompra, elegirCuenta, credenciales, filaDeCuenta, claveCuenta, crearVenta, buscarVenta, aprobarVenta
+  ErrorPago, armarCompra, elegirCuenta, credenciales, filaDeCuenta, claveCuenta, crearVenta, buscarVenta, aprobarVenta, reembolsarVenta, repartoPara
 } from '../services/pagos/ventas.js';
+import { suscripcionesActivas, esMensual, registrarSuscripcion, renovar, marcarCancelada, suscripcionesDe, cancelar, avisarVencimientos } from '../services/pagos/suscripciones.js';
+import { emailDisponible, enviarEmail } from '../services/email.js';
+import { tokenValido } from '../services/ofertasRunner.js';
 
 const router = Router();
 
@@ -22,10 +25,14 @@ function responderError(res, err) {
 router.post('/checkout', requireUser, async (req, res) => {
   if (!adminDisponible()) return res.status(503).json({ success: false, error: 'Los pagos todavía no están habilitados.' });
   try {
-    const { tipo, id, metodo } = req.body || {};
+    const { tipo, id, metodo, renovar: pideRenovar } = req.body || {};
     if (!PROVEEDORES[metodo]) throw new ErrorPago('Medio de pago desconocido.');
     const org = await resolverOrg(req);
     const compra = await armarCompra(org, { tipo, id });
+    const conRenovacion = pideRenovar === true;
+    if (conRenovacion && !(suscripcionesActivas() && metodo === 'stripe' && esMensual(compra.items))) {
+      throw new ErrorPago('La renovación automática no está disponible para esta compra.');
+    }
     const { cuenta, fila } = await elegirCuenta(org, metodo);
     const venta = await crearVenta({ user: req.user, org, compra, metodo, cuenta });
 
@@ -37,7 +44,9 @@ router.post('/checkout', requireUser, async (req, res) => {
       notificacion: `${base}/api/v1/pagos/webhook/mercadopago/${cuentaKey}`,
       paypalRetorno: `${base}/api/v1/pagos/paypal/retorno?venta=${venta.id}`
     };
-    const { url, checkout_id } = await PROVEEDORES[metodo].crearCheckout({ ...credenciales(fila), venta, urls });
+    const { url, checkout_id } = await PROVEEDORES[metodo].crearCheckout({
+      ...credenciales(fila), venta, urls, renovar: conRenovacion, reparto: repartoPara({ org, metodo, cuenta, venta })
+    });
     await actualizar('pg_ventas', `id=eq.${venta.id}`, { checkout_id });
     res.json({ success: true, url, venta: venta.id });
   } catch (err) { responderError(res, err); }
@@ -57,7 +66,10 @@ router.get('/venta/:id', requireUser, async (req, res) => {
     // Stripe: se consulta la sesión del checkout (por si el webhook todavía no llegó).
     if (venta.estado === 'pendiente' && venta.metodo === 'stripe' && venta.checkout_id) {
       const pago = await stripe.consultarSesion(credenciales(await filaDeCuenta(claveCuenta(venta), 'stripe')).secretos, venta.checkout_id);
-      if (pago.aprobado && pago.venta_id === venta.id) venta = (await aprobarVenta(venta.id, pago)).venta;
+      if (pago.aprobado && pago.venta_id === venta.id) {
+        if (pago.suscripcion) await registrarSuscripcion(venta, pago.suscripcion);
+        venta = (await aprobarVenta(venta.id, pago)).venta;
+      }
     }
     res.json({ success: true, venta: { id: venta.id, estado: venta.estado, concepto: venta.concepto, monto: venta.monto, moneda: venta.moneda, items: venta.items } });
   } catch (err) { responderError(res, err); }
@@ -75,8 +87,19 @@ router.post('/webhook/stripe/:cuenta', async (req, res) => {
     const s = evento?.data?.object || {};
     if (evento.type === 'checkout.session.completed' && s.payment_status === 'paid') {
       const ventaId = s.client_reference_id || s.metadata?.venta_id;
-      await aprobarVenta(ventaId, { referencia: s.payment_intent || s.id, monto: deMenor(s.amount_total, s.currency || ''), moneda: String(s.currency || '').toUpperCase() });
+      const venta = await buscarVenta(ventaId);
+      if (claveCuenta(venta) !== req.params.cuenta) throw new ErrorPago('La venta no es de esta cuenta.');
+      const { referencia, suscripcion } = stripe.referenciasDe(s);
+      if (suscripcion) await registrarSuscripcion(venta, suscripcion);
+      await aprobarVenta(ventaId, { referencia, suscripcion, monto: deMenor(s.amount_total, s.currency || ''), moneda: String(s.currency || '').toUpperCase() });
     }
+    // Renovación mensual: la primera factura (subscription_create) ya entró por el checkout.
+    if (evento.type === 'invoice.paid' && s.billing_reason === 'subscription_cycle') {
+      await renovar({ suscripcion: stripe.suscripcionDeFactura(s), factura: s.id, monto: deMenor(s.amount_paid, s.currency || ''), moneda: s.currency || '', cuenta: req.params.cuenta });
+    }
+    if (evento.type === 'customer.subscription.deleted') await marcarCancelada(s.id, req.params.cuenta);
+    // Reembolso total (refunded solo es true cuando se devolvió todo).
+    if (evento.type === 'charge.refunded' && s.refunded === true) await reembolsarVenta('stripe', [s.payment_intent, s.invoice, s.id], req.params.cuenta);
     res.json({ received: true });
   } catch (err) {
     console.error('Webhook de Stripe:', err.message);
@@ -96,10 +119,48 @@ router.post('/webhook/mercadopago/:cuenta', async (req, res) => {
       const venta = await buscarVenta(pago.venta_id);
       if (claveCuenta(venta) === req.params.cuenta) await aprobarVenta(venta.id, pago);
     }
+    if (pago.reembolsado) await reembolsarVenta('mercadopago', [pago.referencia], req.params.cuenta);
     res.sendStatus(200);
   } catch (err) {
     console.error('Webhook de Mercado Pago:', err.message);
     res.sendStatus(err instanceof ErrorPago ? 200 : 500);
+  }
+});
+
+/* ─── Suscripciones ───────────────────────────────────────────────────────── */
+router.get('/suscripciones', requireUser, async (req, res) => {
+  if (!suscripcionesActivas() || !adminDisponible()) return res.json({ success: true, disponible: false, suscripciones: [] });
+  try {
+    const lista = await suscripcionesDe(req.user.id);
+    res.json({ success: true, disponible: true, suscripciones: lista.map(s => ({ id: s.id, concepto: s.concepto, items: s.items, monto: s.monto, moneda: s.moneda, estado: s.estado, created_at: s.created_at })) });
+  } catch (err) {
+    console.error('Suscripciones:', err.message);
+    res.status(500).json({ success: false, error: 'No pudimos leer tus suscripciones.' });
+  }
+});
+
+router.post('/suscripciones/:id/cancelar', requireUser, async (req, res) => {
+  try {
+    const s = await cancelar(req.user.id, req.params.id);
+    res.json({ success: true, estado: s.estado });
+  } catch (err) {
+    if (err instanceof ErrorPago) return res.status(404).json({ success: false, error: err.message });
+    console.error('Cancelar suscripción:', err.message);
+    res.status(502).json({ success: false, error: 'No pudimos cancelar en este momento. Probá de nuevo en unos minutos o escribinos.' });
+  }
+});
+
+// Cron diario: aviso a quien se le vence un acceso y no tiene renovación automática.
+router.post('/avisos-vencimiento', async (req, res) => {
+  const esperado = (process.env.OFERTAS_SYNC_TOKEN || '').trim();
+  if (!esperado) return res.status(503).json({ success: false, motivo: 'falta configurar el token del cron' });
+  if (!tokenValido(req.get('x-sync-token'), esperado)) return res.status(401).json({ success: false, motivo: 'token inválido' });
+  if (!adminDisponible() || !emailDisponible() || !suscripcionesActivas()) return res.status(503).json({ success: false, motivo: 'falta configurar Supabase, el email o PAGOS_SUSCRIPCIONES' });
+  try {
+    res.json({ success: true, ...(await avisarVencimientos({ enviar: enviarEmail, base: origen(req) })) });
+  } catch (err) {
+    console.error('Avisos de vencimiento:', err.message);
+    res.status(500).json({ success: false });
   }
 });
 

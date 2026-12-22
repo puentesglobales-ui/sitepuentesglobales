@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { adminDisponible } from '../services/supabaseAdmin.js';
+import { suscripcionesActivas } from '../services/pagos/suscripciones.js';
 import { resolverOrg, configPublica, PLATAFORMA } from '../services/marcaBlanca.js';
 
 const router = Router();
@@ -13,7 +14,7 @@ router.get('/config', async (req, res) => {
   try {
     const org = await resolverOrg(req);
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ success: true, ...(await configPublica(org)) });
+    res.json({ success: true, ...(await configPublica(org)), suscripciones: suscripcionesActivas() });
   } catch (err) {
     console.error('Error al leer la configuración de la empresa:', err.message);
     res.json({ success: true, ...vacio, parcial: true });

@@ -58,6 +58,10 @@ docs/TAREAS.md            plan de trabajo numerado
 - `ETIQUETADO_AGENDA_URL` = enlace para que los candidatos elijan horario de la videollamada (Calendly o similar). Sin él, el email pide responder con horarios.
 - Simulador de entrevistas e idiomas = **API motor de Alex IO** (proyecto aparte; acá no hay IA propia ni se reconstruye). `ALEXIO_ENGINE_URL`, `ALEXIO_ENGINE_KEY` (y `ALEXIO_ENGINE_KEY_2` durante una rotación), `ALEXIO_REF_SECRET` (secreto propio para el seudónimo student_ref: si cambia, Alex IO deja de reconocer a los alumnos) y `ALEXIO_PRODUCTOS` ("simulador" o "simulador,idiomas"). Sin ellas, los dos productos y los combos que los incluyen se muestran como "Próximamente" y no se pueden comprar.
 - `ALEXIO_CONTEXTO=1` = Alex IO ya acepta el contexto ampliado (`docs/PEDIDO-ALEXIO.md`): idioma, país, dificultad y CV en el simulador, y lección de inicio en idiomas. El contenido se edita en `contenido/*.js` y se exporta con `node scripts/exportar-contenido.js`.
+- `ALEXIO_VOZ=1` = turno hablado con métricas (permiso `voz` aparte). Encender solo con el visto bueno del abogado. El audio nunca se guarda y `normalizarMetricas` descarta cualquier emoción.
+- `PAGOS_SUSCRIPCIONES=1` = renovación automática con Stripe. Antes: correr `20261222_suscripciones_liquidaciones_voz.sql` y sumar en el webhook de Stripe los eventos `invoice.paid`, `customer.subscription.deleted` y `charge.refunded`.
+- `JOOBLE_API_KEY` y `BA_JOBSUCHE=1` = fuentes Jooble y Agencia Federal de Empleo de Alemania.
+- Cron nuevos (header `x-sync-token`): `POST /api/v1/pagos/avisos-vencimiento` (diario) y `POST /api/v1/evaluador/pendientes` (cada hora, con el evaluador encendido).
 - `ALEXIO_EVALUADOR=1` = enciende el evaluador de visas con la IA de Alex IO (POST /api/engine/evaluations). Sin ella, las respuestas quedan guardadas como pendientes.
 - Opcionales: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (si no, usa el proyecto actual).
 - Una fuente sin su variable queda desactivada; no rompe el sitio.

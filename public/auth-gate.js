@@ -140,6 +140,10 @@
         {
             tipo: 'mostrar_tests', version: 'mostrar_tests_v1',
             texto: 'Quiero que los resultados de mis tests formen parte de mi perfil. Una persona revisa siempre cualquier selección; los tests no deciden solos.'
+        },
+        {
+            tipo: 'voz', version: 'voz_v1',
+            texto: 'Acepto que mi voz se envíe al servicio de IA de la práctica para transcribirla y medir ritmo, pausas, muletillas y pronunciación. La grabación no se guarda y no se analizan emociones. Puedo retirar este permiso cuando quiera.'
         }
     ];
     const PERMISO = Object.fromEntries(PERMISOS.map(p => [p.tipo, p]));

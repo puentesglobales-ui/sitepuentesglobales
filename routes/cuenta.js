@@ -3,6 +3,7 @@ import { requireUser } from '../services/usage.js';
 import { adminDisponible, borrarUsuario, auditar, seleccionar, insertar } from '../services/supabaseAdmin.js';
 import { motorConfigurado, borrarAlumno } from '../services/alexioMotor.js';
 import { reintentarBorrados } from '../services/borradosPendientes.js';
+import { cancelarTodas } from '../services/pagos/suscripciones.js';
 import { tokenValido } from '../services/ofertasRunner.js';
 
 const router = Router();
@@ -33,6 +34,12 @@ router.post('/borrados-pendientes', async (req, res) => {
 router.delete('/', requireUser, async (req, res) => {
   if (!adminDisponible()) {
     return res.status(503).json({ success: false, error: 'No pudimos borrar tu cuenta automáticamente. Escribinos y la borramos a mano.' });
+  }
+  try {
+    await cancelarTodas(req.user.id);
+  } catch (err) {
+    console.error('No se pudieron cancelar las suscripciones:', err.message);
+    return res.status(502).json({ success: false, error: 'No pudimos cancelar tu suscripción, así que no borramos la cuenta para que no se te siga cobrando. Probá de nuevo en unos minutos o escribinos.' });
   }
   try {
     // Datos de práctica en Alex IO (simulador e idiomas). Si falla, se borra igual la cuenta

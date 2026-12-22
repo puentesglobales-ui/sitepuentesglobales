@@ -1,10 +1,11 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { requireUser, evaluarUso, registrarUso } from '../services/usage.js';
 import { adminDisponible, seleccionar, insertar, actualizar } from '../services/supabaseAdmin.js';
 import { resolverOrg } from '../services/marcaBlanca.js';
+import { sinContacto } from '../services/textoSeguro.js';
 import { esAdmin } from '../controllers/adminController.js';
 import {
-  PRODUCTO_MOTOR, productoDisponible, motorConfigurado, contextoAmpliado, crearSesion, enviarTurno, terminarSesion, catalogo,
+  PRODUCTO_MOTOR, productoDisponible, motorConfigurado, contextoAmpliado, crearSesion, enviarTurno, enviarTurnoVoz, vozDisponible, normalizarMetricas, terminarSesion, catalogo,
   normalizarResultado, normalizarEvaluacion, ErrorMotor
 } from '../services/alexioMotor.js';
 
@@ -53,7 +54,7 @@ const DIFICULTADES = ['easy', 'medium', 'hard'];
 // El resumen del CV es texto libre: antes de mandarlo se sacan nombre, emails, teléfonos y enlaces.
 export function resumenSinContacto(resumen, nombre = '') {
   // Primero contacto y después el nombre: al revés, un email como ana@… quedaría a medias.
-  let t = String(resumen || '').replace(/[^\s@]+@[^\s@]+/g, '').replace(/(https?:\/\/|www\.)\S+/gi, '').replace(/\+?\d[\d\s().-]{7,}\d/g, '');
+  let t = sinContacto(resumen);
   for (const parte of String(nombre).split(/\s+/).filter(p => p.length > 2)) {
     t = t.replace(new RegExp(`(?<![\\p{L}])${parte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), '');
   }
@@ -119,6 +120,27 @@ const publica = s => s && ({
   created_at: s.created_at, terminada_at: s.terminada_at
 });
 
+// Análisis de voz: permiso propio, aparte de los demás, que se puede retirar cuando quiera.
+async function permisoVoz(userId) {
+  const [p] = await seleccionar('pg_consentimientos', `select=aceptado&user_id=eq.${userId}&tipo=eq.voz&order=created_at.desc&limit=1`);
+  return Boolean(p?.aceptado);
+}
+
+// Promedios y totales de la sesión, para el resultado final.
+export function resumenVoz(mensajes = []) {
+  const m = mensajes.map(x => x.metricas).filter(Boolean);
+  if (!m.length) return null;
+  const ritmos = m.map(x => x.palabras_por_minuto).filter(n => n !== null);
+  const suma = k => m.reduce((a, x) => a + (x[k] || 0), 0);
+  const peores = new Map();
+  for (const p of m.flatMap(x => x.pronunciacion || [])) if (p.puntaje < 70 && !(peores.get(p.palabra) <= p.puntaje)) peores.set(p.palabra, p.puntaje);
+  return {
+    respuestas: m.length, palabras_por_minuto: ritmos.length ? Math.round(ritmos.reduce((a, b) => a + b, 0) / ritmos.length) : null,
+    pausas_largas: suma('pausas_largas'), muletillas: suma('muletillas'),
+    a_practicar: [...peores].sort((a, b) => a[1] - b[1]).slice(0, 8).map(([palabra]) => palabra)
+  };
+}
+
 async function sesionDe(req) {
   const [s] = await seleccionar('pg_sesiones_ia', `select=*&id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${req.user.id}&producto=eq.${req.params.producto}`);
   return s || null;
@@ -158,7 +180,7 @@ router.get('/:producto', requireUser, validarProducto, async (req, res) => {
     const progreso = producto === 'idiomas' && opciones ? progresoDe(await sesionesDeIdiomas(req.user.id), opciones) : null;
     res.json({
       success: true, disponible, modo_prueba: modoPrueba(req, producto), opciones, error_opciones: errorOpciones,
-      ampliado: contextoAmpliado(), progreso,
+      ampliado: contextoAmpliado(), progreso, voz: vozDisponible(),
       activa: publica(activa) || null,
       historial: sesiones.filter(s => s.estado === 'terminada').map(s => ({ id: s.id, created_at: s.created_at, puntaje: s.puntaje, contexto: s.contexto, resultado: s.resultado })),
       sugerido: perfil ? { puesto: perfil.puesto, paises: perfil.paises || [], tiene_resumen: Boolean(perfil.resumen) } : null
@@ -198,11 +220,9 @@ router.post('/:producto/sesiones', requireUser, validarProducto, async (req, res
   } catch (err) { errorMotor(res, err); }
 });
 
-router.post('/:producto/sesiones/:id/turnos', requireUser, validarProducto, async (req, res) => {
-  const mensaje = texto(req.body?.mensaje, MAX_MENSAJE + 1);
-  const clave = String(req.body?.clave || '');
-  if (!mensaje) return res.status(400).json({ success: false, error: 'Escribí tu respuesta.' });
-  if (mensaje.length > MAX_MENSAJE) return res.status(400).json({ success: false, error: `Máximo ${MAX_MENSAJE} caracteres.` });
+// Turno escrito o hablado. `responder(sesion, idempotencia)` llama a Alex IO y devuelve
+// { t: respuesta de la API, dicho: lo que dijo la persona, metricas?, audio? }.
+async function procesarTurno(req, res, clave, responder) {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(clave)) return res.status(400).json({ success: false, error: 'Falta la clave del mensaje.' });
   let sesion;
   try {
@@ -213,25 +233,49 @@ router.post('/:producto/sesiones/:id/turnos', requireUser, validarProducto, asyn
     const i = mensajes.findIndex(m => m.rol === 'usuario' && m.clave === clave);
     if (i >= 0 && mensajes[i + 1]) {
       const r = mensajes[i + 1];
-      return res.json({ success: true, respuesta: r.texto, evaluacion: r.evaluacion || null, terminada: Boolean(r.terminada) });
+      return res.json({ success: true, dicho: mensajes[i].texto, metricas: mensajes[i].metricas || null, respuesta: r.texto, evaluacion: r.evaluacion || null, terminada: Boolean(r.terminada) });
     }
     if (sesion.estado !== 'activa') return res.status(409).json({ success: false, code: sesion.estado, error: 'Esta sesión ya terminó.' });
     if ((sesion.turnos || 0) >= MAX_TURNOS) return res.status(409).json({ success: false, code: 'tope', error: 'Llegaste al máximo de respuestas de esta sesión. Terminala para ver tu resultado.' });
 
-    const t = await enviarTurno(sesion.session_id, mensaje, `${sesion.id}:${clave}`);
+    const { t, dicho, metricas = null, audio = null } = await responder(sesion, `${sesion.id}:${clave}`);
     const ahora = new Date().toISOString();
     const turnos = (sesion.turnos || 0) + 1;
     const nuevos = [
-      { rol: 'usuario', texto: mensaje, clave, at: ahora },
+      { rol: 'usuario', texto: dicho, clave, at: ahora, ...(metricas ? { metricas } : {}) },
       { rol: 'ia', texto: String(t.reply || ''), evaluacion: normalizarEvaluacion(t.evaluacion_del_turno), terminada: turnos >= MAX_TURNOS, at: ahora }
     ];
     const cambios = { mensajes: [...mensajes, ...nuevos], turnos, updated_at: ahora };
     // Idiomas: cada avance suma una lección, para seguir desde ahí en la próxima sesión.
     if (sesion.producto === 'idiomas' && nuevos[1].evaluacion?.avanzo) cambios.contexto = { ...sesion.contexto, leccion: (Number(sesion.contexto?.leccion) || 1) + 1 };
     await actualizar('pg_sesiones_ia', `id=eq.${sesion.id}`, cambios);
-    res.json({ success: true, respuesta: nuevos[1].texto, evaluacion: nuevos[1].evaluacion, terminada: nuevos[1].terminada });
+    res.json({ success: true, dicho, metricas, audio, respuesta: nuevos[1].texto, evaluacion: nuevos[1].evaluacion, terminada: nuevos[1].terminada });
   } catch (err) { errorMotor(res, err, sesion); }
+}
+
+router.post('/:producto/sesiones/:id/turnos', requireUser, validarProducto, async (req, res) => {
+  const mensaje = texto(req.body?.mensaje, MAX_MENSAJE + 1);
+  if (!mensaje) return res.status(400).json({ success: false, error: 'Escribí tu respuesta.' });
+  if (mensaje.length > MAX_MENSAJE) return res.status(400).json({ success: false, error: `Máximo ${MAX_MENSAJE} caracteres.` });
+  await procesarTurno(req, res, String(req.body?.clave || ''), async (s, idempotencia) => ({ t: await enviarTurno(s.session_id, mensaje, idempotencia), dicho: mensaje }));
 });
+
+// Turno hablado: el audio llega como cuerpo binario, se reenvía a Alex IO y no se guarda.
+const MAX_AUDIO = 3 * 1024 * 1024; // 90 segundos en webm/opus ocupan mucho menos
+router.post('/:producto/sesiones/:id/turnos-voz', requireUser, validarProducto, express.raw({ type: 'audio/*', limit: MAX_AUDIO }), async (req, res) => {
+  if (!vozDisponible()) return res.status(409).json({ success: false, code: 'proximamente', error: 'La práctica con voz todavía no está disponible.' });
+  if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ success: false, error: 'No recibimos audio. Probá grabar de nuevo.' });
+  try {
+    if (!(await permisoVoz(req.user.id))) return res.status(403).json({ success: false, code: 'permiso_voz', error: 'Falta tu permiso para analizar la voz.' });
+  } catch (err) { return errorMotor(res, err); }
+  await procesarTurno(req, res, String(req.get('x-clave') || ''), async (s, idempotencia) => {
+    const t = await enviarTurnoVoz(s.session_id, { audio: req.body, tipo: String(req.get('content-type')).split(';')[0], idempotencyKey: idempotencia });
+    const audio = t.reply_audio?.base64 && /^audio\/[\w.+-]+$/.test(t.reply_audio.mime || '') ? { base64: String(t.reply_audio.base64), mime: t.reply_audio.mime } : null;
+    return { t, dicho: texto(t.transcript, MAX_MENSAJE), metricas: normalizarMetricas(t.metrics), audio };
+  });
+});
+// Audio demasiado grande: mensaje claro en lugar del error genérico de Express.
+router.use((err, req, res, next) => (err?.type === 'entity.too.large' ? res.status(413).json({ success: false, error: 'La grabación es demasiado larga. Probá con una respuesta de hasta 90 segundos.' }) : next(err)));
 
 router.post('/:producto/sesiones/:id/fin', requireUser, validarProducto, async (req, res) => {
   let sesion;
@@ -242,7 +286,8 @@ router.post('/:producto/sesiones/:id/fin', requireUser, validarProducto, async (
     if (sesion.estado !== 'activa') return res.status(409).json({ success: false, code: sesion.estado, error: 'Esta sesión venció.' });
     const r = await terminarSesion(sesion.session_id);
     const { rubrica, comentario_general, puntaje } = normalizarResultado(r?.final_evaluation);
-    const resultado = { rubrica, comentario_general };
+    const voz = resumenVoz(sesion.mensajes);
+    const resultado = { rubrica, comentario_general, ...(voz ? { voz } : {}) };
     const ahora = new Date().toISOString();
     const [actualizada] = await actualizar('pg_sesiones_ia', `id=eq.${sesion.id}&estado=eq.activa`, {
       estado: 'terminada', resultado, puntaje, terminada_at: ahora, updated_at: ahora

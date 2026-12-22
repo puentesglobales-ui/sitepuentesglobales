@@ -4,6 +4,7 @@ import { adminDisponible, seleccionar } from '../services/supabaseAdmin.js';
 import { adaptarA, verificar, textoPlanoDe, perfilDe } from '../services/cvEngine.js';
 import { proveedorDisponible, proveedorElegido } from '../services/llm.js';
 import { verificarATS, palabrasClaveDeOferta } from '../services/cvAts.js';
+import { importarCV } from '../services/cvImportar.js';
 
 /**
  * /api/v1/cv
@@ -63,6 +64,27 @@ router.post('/adaptar', requireUser, async (req, res) => {
         : (r.codigo === 'invencion' || r.codigo === 'revision' ? 422 : 400);
 
     res.status(status).json({ success: false, ...r });
+});
+
+/**
+ * Importar un CV: recibe el texto (el PDF se lee en el navegador) y devuelve una propuesta
+ * para el cuestionario. No guarda nada. Máximo 5 por persona por día: cada una usa IA.
+ */
+const importados = new Map();
+export const MAX_IMPORTAR = 5;
+router.post('/importar', requireUser, async (req, res) => {
+    if (!proveedorDisponible()) return res.status(503).json({ success: false, codigo: 'sin_ia', error: 'Importar el CV no está disponible todavía. Completá el cuestionario.' });
+    const clave = `${req.user.id}|${new Date().toISOString().slice(0, 10)}`;
+    if ((importados.get(clave) || 0) >= MAX_IMPORTAR) return res.status(429).json({ success: false, codigo: 'limite', error: 'Llegaste al máximo de importaciones por hoy.' });
+    if (importados.size > 5000) importados.clear();
+    importados.set(clave, (importados.get(clave) || 0) + 1);
+    try {
+        const r = await importarCV(req.body?.texto);
+        res.status(r.ok ? 200 : 400).json({ success: r.ok, ...r });
+    } catch (err) {
+        console.error('Importar CV:', err.message);
+        res.status(503).json({ success: false, error: 'No pudimos leer el CV en este momento. Probá de nuevo en unos minutos.' });
+    }
 });
 
 /**

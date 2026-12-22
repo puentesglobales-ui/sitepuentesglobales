@@ -205,6 +205,58 @@ document.getElementById('siguiente').addEventListener('click', () => {
   else ir(paso + 1);
 });
 
+/* ─── Importar un CV que ya existe ────────────────────────────────────── */
+let importarDisponible = false;
+
+// El PDF se abre acá, en el navegador: al servidor va solo el texto.
+async function textoDePdf(archivo) {
+  const pdfjs = await import('/vendor/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.mjs';
+  const doc = await pdfjs.getDocument({ data: await archivo.arrayBuffer(), isEvalSupported: false }).promise;
+  const paginas = [];
+  for (let n = 1; n <= Math.min(doc.numPages, 10); n++) {
+    const { items } = await (await doc.getPage(n)).getTextContent();
+    paginas.push(items.map(i => i.str + (i.hasEOL ? '\n' : ' ')).join(''));
+  }
+  return paginas.join('\n');
+}
+
+function cajaImportar() {
+  const archivo = el('input', { type: 'file', accept: 'application/pdf,.pdf', 'aria-label': 'Tu CV en PDF' });
+  const texto = el('textarea', { rows: '4', maxlength: '20000', placeholder: 'O pegá acá el texto de tu CV…' });
+  const estado = el('p', { class: 'intro', role: 'status' });
+  const btn = el('button', { type: 'button', class: 'btn ghost', text: 'Completar con mi CV' });
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const f = archivo.files[0];
+      if (f && f.size > 10 * 1024 * 1024) throw new Error('El PDF pesa más de 10 MB. Probá con uno más liviano.');
+      estado.textContent = 'Leyendo tu CV…';
+      const contenido = f ? await textoDePdf(f).catch(() => { throw new Error('No pudimos abrir ese PDF. Copiá y pegá el texto.'); }) : texto.value;
+      if (!contenido.trim()) throw new Error(f ? 'El PDF no tiene texto (puede ser una imagen). Copiá y pegá el texto.' : 'Elegí un PDF o pegá el texto.');
+      const res = await fetch('/api/v1/cv/importar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await PG_AUTH.getToken()}` },
+        body: JSON.stringify({ texto: contenido.slice(0, 20000) })
+      });
+      const r = await res.json();
+      if (!r.success) throw new Error(r.error || 'No pudimos leer el CV.');
+      const p = r.propuesta;
+      if ((perfil.experiencia.length || perfil.formacion.length) && !confirm('Ya tenés datos cargados. ¿Reemplazarlos por los de este CV?')) { estado.textContent = ''; btn.disabled = false; return; }
+      for (const k of ['experiencia', 'formacion', 'habilidades', 'licencias']) if (p[k].length) perfil[k] = p[k];
+      if (p.idiomas.length) perfil.idiomas = p.idiomas;
+      if (p.resumen) perfil.resumen = p.resumen;
+      guardar(true);
+      estado.textContent = `Listo: ${p.experiencia.length} trabajos, ${p.formacion.length} estudios y ${p.idiomas.length} idiomas. Elegí el puesto y revisá cada paso: la IA puede equivocarse.`;
+    } catch (e) { estado.textContent = e.message; }
+    btn.disabled = false;
+  });
+  return el('details', { class: 'item', style: 'display:block' },
+    el('summary', { text: '¿Ya tenés un CV o un perfil de LinkedIn? Importalo', style: 'cursor:pointer; font-weight:700' }),
+    el('div', { style: 'display:grid; gap:0.6rem; margin-top:0.7rem' },
+      el('p', { class: 'intro', text: 'En LinkedIn: tu perfil → Recursos → Guardar en PDF. El archivo no se sube: leemos el texto en tu navegador y lo mandamos a un servicio de IA sin tu email, teléfono ni enlaces.' }),
+      archivo, texto, btn, estado));
+}
+
 /* ─── Paso 1: objetivo ────────────────────────────────────────────────── */
 function pasoObjetivo(cont) {
   const input = el('input', { type: 'text', id: 'puesto', value: perfil.puesto, autocomplete: 'off', placeholder: 'Ej.: enfermera, chofer de camión, niñera, programador…', 'aria-autocomplete': 'list' });
@@ -270,6 +322,7 @@ function pasoObjetivo(cont) {
     return el('label', { class: 'opcion' }, r, v);
   }));
 
+  if (importarDisponible) cont.append(cajaImportar());
   cont.append(
     campo('Puesto', input), lista, traduccion,
     el('div', { class: 'field' }, el('span', { text: '¿En qué país o países? (hasta 5, mejor 1 o 2)', style: 'font-size:0.85rem; font-weight:600; color:#334155' }), paises),
@@ -490,6 +543,8 @@ function pasoRevision(cont) {
   } else if (m.profession && !perfil.puesto) {
     perfil.puesto = '';
   }
+  // Importar usa IA: se ofrece solo si hay un proveedor configurado.
+  importarDisponible = await fetch('/api/v1/cv/estado').then(r => r.json()).then(r => Boolean(r.ia)).catch(() => false);
   render();
 })();
 </script>
