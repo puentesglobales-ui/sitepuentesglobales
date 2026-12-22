@@ -23,27 +23,58 @@
 const { el } = PRACTICA;
 const G = CV_GUIA;
 
-// "entrevista_laboral_general" → "Entrevista laboral general"
-const nombreTrack = t => t.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+// Nombre de cada entrevista y palabras del puesto que la sugieren.
+const TRACKS = {
+  entrevista_laboral_general: { nombre: 'General' },
+  enfermeria: { nombre: 'Enfermería', claves: /enferm|nurse|pflege/ },
+  cuidado_personas: { nombre: 'Cuidado de personas', claves: /niner|cuidad|nana|geriatr|babysit|canguro|au pair/ },
+  chofer_logistica: { nombre: 'Chofer y logística', claves: /chofer|conductor|camion|reparti|logistic|almacen|deposito|driver/ },
+  construccion_oficios: { nombre: 'Construcción y oficios', claves: /albanil|construc|electric|plomer|fontaner|carpint|sold|pintor|obra|gasista/ },
+  hoteleria_gastronomia: { nombre: 'Hotelería y gastronomía', claves: /cocin|mozo|camarer|mesero|hotel|recepcion|barman|bartender|chef|gastronom/ },
+  limpieza_mantenimiento: { nombre: 'Limpieza y mantenimiento', claves: /limpi|mucam|mantenim|housekeep/ },
+  programacion_tecnologia: { nombre: 'Programación y tecnología', claves: /program|desarrollador|software|developer|sistemas|datos|devops|informatic/ }
+};
+// "otra_entrevista" → "Otra entrevista" (por si Alex IO suma una que no está en la lista)
+const nombreTrack = t => TRACKS[t] ? TRACKS[t].nombre : t.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const sinTildes = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const IDIOMAS = { es: 'Español', en: 'Inglés', de: 'Alemán', fr: 'Francés', it: 'Italiano', nl: 'Neerlandés', pl: 'Polaco', pt: 'Portugués' };
+const VOCES = { es: 'es-ES', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT' };
 
-// Alex IO hoy recibe el puesto y el tipo de entrevista (track). El país queda en el historial.
-function formulario(sugerido, opciones) {
+function formulario(sugerido, opciones, estado) {
   const s = sugerido || {};
   const puesto = el('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: enfermera, chofer de camión, programador…', value: s.puesto || '' });
   const pais = el('select', {}, el('option', { value: '', text: 'Elegí un país' }),
     Object.entries(G.DESTINOS).map(([c, d]) => el('option', { value: c, text: d.nombre, selected: (s.paises || [])[0] === c })));
   const track = el('select', {}, opciones.map(o => el('option', { value: o.track, text: `${nombreTrack(o.track)} (${o.rondas} rondas)` })));
+  // El tipo de entrevista se sugiere según el puesto, salvo que la persona ya lo haya elegido.
+  let elegido = false;
+  const sugerirTrack = () => {
+    if (elegido) return;
+    const p = sinTildes(puesto.value);
+    const o = opciones.find(x => TRACKS[x.track] && TRACKS[x.track].claves && TRACKS[x.track].claves.test(p)) || opciones.find(x => x.track === 'entrevista_laboral_general');
+    if (o) track.value = o.track;
+  };
+  track.addEventListener('change', () => { elegido = true; });
+  puesto.addEventListener('input', sugerirTrack);
+  sugerirTrack();
+  const idioma = el('select', {}, Object.entries(IDIOMAS).map(([c, n]) => el('option', { value: c, text: n })));
+  const dificultad = el('select', {}, el('option', { value: 'easy', text: 'Fácil' }), el('option', { value: 'medium', text: 'Media', selected: true }), el('option', { value: 'hard', text: 'Difícil' }));
+  const usarCv = el('input', { type: 'checkbox' });
   return {
     nodo: el('div', { style: 'display:grid; gap:0.75rem' },
       s.puesto ? el('div', { class: 'aviso info', text: 'Completamos los datos con tu CV. Podés cambiarlos.' }) : '',
       el('label', { class: 'campo' }, '¿A qué puesto te postulás?', puesto),
       el('div', { class: 'grid2' },
         el('label', { class: 'campo' }, 'País de la empresa', pais),
-        opciones.length > 1 ? el('label', { class: 'campo' }, 'Tipo de entrevista', track) : ''),
-      el('p', { class: 'sub', text: 'Por ahora la entrevista es en español. Pronto se podrá practicar en el idioma del país.' })),
+        opciones.length > 1 ? el('label', { class: 'campo' }, 'Tipo de entrevista', track) : '',
+        estado.ampliado ? el('label', { class: 'campo' }, 'Idioma de la entrevista', idioma) : '',
+        estado.ampliado ? el('label', { class: 'campo' }, 'Dificultad', dificultad) : ''),
+      estado.ampliado && s.tiene_resumen ? el('label', { class: 'sub', style: 'display:flex; gap:0.5rem; align-items:flex-start; cursor:pointer' }, usarCv,
+        'Usar el resumen de mi CV para que la entrevista sea a mi medida. Se manda al servicio de IA sin tu nombre, email ni teléfono.') : '',
+      estado.ampliado ? '' : el('p', { class: 'sub', text: 'Por ahora la entrevista es en español. Pronto se podrá practicar en el idioma del país.' })),
     leer() {
       if (puesto.value.trim().length < 2) throw new Error('Indicá el puesto al que te postulás.');
-      return { puesto: puesto.value.trim(), pais_destino: pais.value ? G.DESTINOS[pais.value].nombre : null, track: track.value };
+      return { puesto: puesto.value.trim(), pais_destino: pais.value ? G.DESTINOS[pais.value].nombre : null, track: track.value, ...(estado.ampliado ? { idioma_entrevista: idioma.value, dificultad: dificultad.value, usar_cv: usarCv.checked } : {}) };
     }
   };
 }
@@ -55,9 +86,9 @@ PRACTICA.iniciar({
   intro: 'Practicá una entrevista para el puesto al que te postulás. Al final te damos un puntaje y qué mejorar.',
   proximamente: 'Estamos terminando el simulador de entrevistas con IA. Mientras tanto, armá tu CV para el puesto al que te postulás: cuando el simulador esté listo, lo usamos para que la entrevista sea a tu medida.',
   formulario,
-  describir: c => [c.puesto, c.pais_destino].filter(Boolean).join(' · '),
-  // La entrevista es en español por ahora: se puede escuchar al entrevistador y responder hablando.
-  idiomaVoz: () => 'es-ES'
+  describir: c => [c.puesto, c.pais_destino, IDIOMAS[c.idioma_entrevista]].filter(Boolean).join(' · '),
+  // Voz para escuchar al entrevistador y responder hablando.
+  idiomaVoz: c => VOCES[c.idioma_entrevista] || 'es-ES'
 });
 </script>
 </body>

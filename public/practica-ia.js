@@ -4,7 +4,7 @@
  * /api/v1/practica de Puentes Globales.
  *
  *   PRACTICA.iniciar({ producto: 'simulador' | 'idiomas', raiz, titulo, intro, formulario, describir })
- *     formulario(sugerido, opciones) → { nodo, leer() }   leer() devuelve el contexto o lanza Error
+ *     formulario(sugerido, opciones, estado) → { nodo, leer() }   leer() devuelve el contexto o lanza Error
  *       (opciones = lo que hay cargado en Alex IO: tracks del simulador o idiomas)
  *     describir(contexto)  → texto corto de la sesión para el historial
  */
@@ -151,7 +151,7 @@ window.PRACTICA = (function () {
                 raiz.replaceChildren(...cabecera(), aviso(`No pudimos cargar las opciones en este momento. Probá de nuevo en unos minutos.${estado.error_opciones ? ` (código: ${estado.error_opciones})` : ''}`), historial());
                 return;
             }
-            const f = cfg.formulario(estado.sugerido, estado.opciones);
+            const f = cfg.formulario(estado.sugerido, estado.opciones, estado);
             const msg = el('div');
             const btn = el('button', { type: 'submit', class: 'btn', text: 'Empezar' });
             const form = el('form', { class: 'card' }, f.nodo, msg, btn);

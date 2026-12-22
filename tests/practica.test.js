@@ -307,10 +307,63 @@ test('modo prueba: un admin usa idiomas con la venta cerrada y sin gastar usos; 
     const estado = await llamar('/practica/idiomas', 'token-admin');
     assert.equal(estado.body.disponible, true);
     assert.equal(estado.body.modo_prueba, true);
-    assert.deepEqual(estado.body.opciones, [{ idioma: 'en', lecciones: 3, niveles: ['A1', 'A2', 'B1'] }]);
+    assert.deepEqual(estado.body.opciones, [{ idioma: 'en', lecciones: 3, niveles: ['A1', 'A2', 'B1'], lista: [] }]);
     for (let i = 0; i < 2; i++) assert.equal((await llamar('/practica/idiomas/sesiones', 'token-admin', { idioma_objetivo: 'en' })).status, 201);
     assert.deepEqual(pedidosA('/sessions')[0].body.context, { language: 'en' });
     assert.equal(db.pg_uso.length, 0, 'las pruebas del admin no cuentan como uso');
     assert.equal((await llamar('/practica/idiomas', 'token-ana')).body.disponible, false);
     assert.equal((await llamar('/practica/idiomas/sesiones', 'token-ana', { idioma_objetivo: 'en' })).status, 409);
+});
+
+/* ─── Contexto ampliado y avance en idiomas ───────────────────────────── */
+async function conAmpliado(fn) {
+    process.env.ALEXIO_CONTEXTO = '1';
+    try { await fn(); } finally { delete process.env.ALEXIO_CONTEXTO; }
+}
+
+test('contexto ampliado apagado: aunque la página mande de más, Alex IO recibe solo track y role', async () => {
+    await llamar('/practica/simulador/sesiones', 'token-ana', { idioma_entrevista: 'de', dificultad: 'hard', usar_cv: true });
+    assert.deepEqual(pedidosA('/sessions')[0].body.context, { track: 'entrevista_laboral_general', role: 'enfermero/enfermera' });
+});
+
+test('contexto ampliado: idioma, país y dificultad; el CV solo con la casilla y sin datos de contacto', async () => {
+    await conAmpliado(async () => {
+        db.pg_accesos.push({ user_id: ANA, producto: 'simulador', vence: null });
+        db.pg_perfiles[0].resumen = 'Soy Ana Pérez, enfermera con 6 años en terapia. Escribime a ana@pg.test o +54 9 11 5555-1234, www.ana.com';
+        USUARIOS['token-ana'].user_metadata = { full_name: 'Ana Pérez' };
+        await llamar('/practica/simulador/sesiones', 'token-ana', { pais_destino: 'Alemania', idioma_entrevista: 'de', dificultad: 'hard' });
+        await llamar('/practica/simulador/sesiones', 'token-ana', { idioma_entrevista: 'xx', usar_cv: true });
+        const [sin, con] = pedidosA('/sessions').map(p => p.body.context);
+        assert.deepEqual(sin, { track: 'entrevista_laboral_general', role: 'enfermero/enfermera', interview_language: 'de', difficulty: 'hard', country: 'Alemania' });
+        assert.equal(con.interview_language, 'es', 'idioma desconocido: español');
+        assert.match(con.cv_summary, /enfermera con 6 años en terapia/);
+        assert.doesNotMatch(con.cv_summary, /Ana|Pérez|@|5555|www/);
+        delete USUARIOS['token-ana'].user_metadata;
+    });
+});
+
+test('idiomas: el avance queda guardado y la próxima sesión sigue desde ahí', async () => {
+    await conAmpliado(async () => {
+        const s1 = (await llamar('/practica/idiomas/sesiones', 'token-admin', { idioma_objetivo: 'en' })).body.sesion;
+        assert.equal(pedidosA('/sessions')[0].body.context.start_lesson, 1);
+        await llamar(`/practica/idiomas/sesiones/${s1.id}/turnos`, 'token-admin', { mensaje: "I'm a nurse", clave: 'clave-0001' });
+        const estado = (await llamar('/practica/idiomas', 'token-admin')).body;
+        assert.deepEqual(estado.progreso, { en: { leccion: 2, total: 3, completo: false } });
+        await llamar('/practica/idiomas/sesiones', 'token-admin', { idioma_objetivo: 'en' });
+        await llamar('/practica/idiomas/sesiones', 'token-admin', { idioma_objetivo: 'en', desde_cero: true });
+        assert.deepEqual(pedidosA('/sessions').map(p => p.body.context.start_lesson), [1, 2, 1]);
+        assert.equal((await llamar('/practica/idiomas', 'token-admin')).body.progreso.en.leccion, 2, 'empezar de nuevo no borra el avance');
+    });
+});
+
+test('progreso: completo al pasar la última lección, y el nivel elegido arranca en su primera lección', async () => {
+    const { progresoDe, armarContexto } = await import('../routes/practica.js');
+    const lista = ['A1', 'A1', 'A2'].map((nivel, i) => ({ numero: i + 1, nivel, titulo: `L${i + 1}` }));
+    const opciones = [{ idioma: 'en', lecciones: 3, lista }];
+    assert.deepEqual(progresoDe([{ contexto: { idioma_objetivo: 'en', leccion: 4 } }], opciones), { en: { leccion: 3, total: 3, completo: true } });
+    assert.deepEqual(progresoDe([], opciones), {});
+    await conAmpliado(async () => {
+        assert.equal(armarContexto('idiomas', { idioma_objetivo: 'en', nivel: 'A2' }, null, opciones).motor.start_lesson, 3);
+        assert.equal(armarContexto('idiomas', { idioma_objetivo: 'en' }, null, opciones, { progreso: { en: { leccion: 3, completo: true } } }).motor.start_lesson, 1);
+    });
 });

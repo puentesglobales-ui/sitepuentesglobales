@@ -1,0 +1,156 @@
+{
+  "coach": {
+    "rule": "Se evalúa lo que la persona dijo, no cómo se siente: no se infieren nervios, seguridad ni emociones. Los errores de idioma solo cuentan en comunicación. Con menos de 3 respuestas, avisar que el puntaje es provisorio.",
+    "criteria": {
+      "contenido_relevancia": [
+        {
+          "range": "0–3",
+          "description": "No responde la pregunta"
+        },
+        {
+          "range": "4–6",
+          "description": "Responde en general, sin ejemplos"
+        },
+        {
+          "range": "7–8",
+          "description": "Responde con ejemplos del puesto"
+        },
+        {
+          "range": "9–10",
+          "description": "Responde con ejemplos, datos y relación directa con el puesto"
+        }
+      ],
+      "estructura_star": [
+        {
+          "range": "0–3",
+          "description": "Ideas sueltas"
+        },
+        {
+          "range": "4–6",
+          "description": "Hay situación, pero falta la acción o el resultado"
+        },
+        {
+          "range": "7–8",
+          "description": "Situación, acción y resultado, con algún hueco"
+        },
+        {
+          "range": "9–10",
+          "description": "Historia completa, ordenada y con un resultado comprobable"
+        }
+      ],
+      "comunicacion_claridad": [
+        {
+          "range": "0–3",
+          "description": "No se entiende"
+        },
+        {
+          "range": "4–6",
+          "description": "Se entiende con esfuerzo o es demasiado largo"
+        },
+        {
+          "range": "7–8",
+          "description": "Claro, con algún rodeo"
+        },
+        {
+          "range": "9–10",
+          "description": "Claro, directo y de largo adecuado"
+        }
+      ],
+      "manejo_objeciones": [
+        {
+          "range": "0–3",
+          "description": "Evita la pregunta difícil"
+        },
+        {
+          "range": "4–6",
+          "description": "Responde con una frase hecha"
+        },
+        {
+          "range": "7–8",
+          "description": "Responde con honestidad"
+        },
+        {
+          "range": "9–10",
+          "description": "Responde con honestidad y muestra qué aprendió o qué haría"
+        }
+      ]
+    }
+  },
+  "tutor": {
+    "rule": "Se evalúa según el nivel de la lección: un A1 correcto puede sacar 9. No se penaliza el acento ni un error que el nivel todavía no enseñó.",
+    "criteria": {
+      "vocabulario": [
+        {
+          "range": "0–3",
+          "description": "No alcanza para responder"
+        },
+        {
+          "range": "4–6",
+          "description": "Básico y repetido"
+        },
+        {
+          "range": "7–8",
+          "description": "Suficiente para el tema"
+        },
+        {
+          "range": "9–10",
+          "description": "Preciso y variado para el nivel"
+        }
+      ],
+      "gramatica": [
+        {
+          "range": "0–3",
+          "description": "Los errores impiden entender"
+        },
+        {
+          "range": "4–6",
+          "description": "Muchos errores en lo que enseña la lección"
+        },
+        {
+          "range": "7–8",
+          "description": "Errores aislados"
+        },
+        {
+          "range": "9–10",
+          "description": "Usa bien la estructura de la lección"
+        }
+      ],
+      "fluidez_comunicacion": [
+        {
+          "range": "0–3",
+          "description": "Palabras sueltas"
+        },
+        {
+          "range": "4–6",
+          "description": "Frases cortas que dependen de la ayuda"
+        },
+        {
+          "range": "7–8",
+          "description": "Mantiene la conversación"
+        },
+        {
+          "range": "9–10",
+          "description": "Responde, agrega información y pregunta"
+        }
+      ],
+      "comprension": [
+        {
+          "range": "0–3",
+          "description": "No entiende las preguntas"
+        },
+        {
+          "range": "4–6",
+          "description": "Entiende con repeticiones o traducción"
+        },
+        {
+          "range": "7–8",
+          "description": "Entiende lo principal"
+        },
+        {
+          "range": "9–10",
+          "description": "Entiende todo y reacciona a los detalles"
+        }
+      ]
+    }
+  }
+}

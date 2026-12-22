@@ -9,6 +9,9 @@
  *   ALEXIO_REF_SECRET     secreto propio para el student_ref seudónimo (nunca se manda el email)
  *   ALEXIO_PRODUCTOS      productos habilitados, separados por coma: "simulador,idiomas".
  *                         Sin la variable, los dos se muestran como "Próximamente".
+ *   ALEXIO_CONTEXTO       "1" cuando Alex IO acepte el contexto ampliado (docs/PEDIDO-ALEXIO.md):
+ *                         idioma, país, dificultad y resumen del CV en el simulador, y la lección
+ *                         de inicio en idiomas. Sin ella se manda solo lo que acepta hoy.
  */
 import crypto from 'node:crypto';
 
@@ -29,6 +32,8 @@ export function productoDisponible(codigo) {
   const habilitados = env('ALEXIO_PRODUCTOS').split(',').map(s => s.trim()).filter(Boolean);
   return motorConfigurado() && habilitados.includes(codigo);
 }
+
+export const contextoAmpliado = () => env('ALEXIO_CONTEXTO') === '1';
 
 export const esProductoAlexio = codigo => Boolean(PRODUCTO_MOTOR[codigo]);
 
@@ -90,6 +95,7 @@ async function pedir(path, { method = 'GET', body } = {}, reintentar = false) {
 }
 
 // contexto: lo que Alex IO acepta hoy. Simulador: { track, role }. Idiomas: { language }.
+// Con ALEXIO_CONTEXTO=1 se agregan los campos de docs/PEDIDO-ALEXIO.md.
 export function crearSesion({ producto, userId, orgRef, contexto }) {
   return pedir('/sessions', { method: 'POST', body: { product: PRODUCTO_MOTOR[producto], student_ref: studentRef(userId), org_ref: orgRef || null, context: contexto } });
 }

@@ -1,0 +1,402 @@
+[
+  {
+    "track": "entrevista_laboral_general",
+    "round_order": 1,
+    "title": "Presentación",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Presentarse en menos de dos minutos con foco en el puesto."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · General (cualquier puesto): Presentación.\nQué evaluás: Presentarse en menos de dos minutos con foco en el puesto.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Contame brevemente quién sos y qué experiencia tenés para este puesto. | ¿Qué hacés en tu trabajo actual o qué hiciste en el último?\nBuena respuesta: Resume experiencia, una fortaleza y por qué encaja con este puesto. No repite el CV entero.\nError común: Contar toda la vida laboral en orden, sin relacionarla con el puesto.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "entrevista_laboral_general",
+    "round_order": 2,
+    "title": "Motivación",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Explicar por qué quiere este puesto y este país con motivos concretos."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · General (cualquier puesto): Motivación.\nQué evaluás: Explicar por qué quiere este puesto y este país con motivos concretos.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Por qué te interesa este puesto? | ¿Por qué querés trabajar en este país y no en otro?\nBuena respuesta: Da un motivo profesional y muestra que averiguó algo del puesto o del país.\nError común: Decir solo que busca una vida mejor o un sueldo más alto.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "entrevista_laboral_general",
+    "round_order": 3,
+    "title": "Un logro con ejemplo",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Contar una situación real con el método STAR: situación, tarea, acción y resultado."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · General (cualquier puesto): Un logro con ejemplo.\nQué evaluás: Contar una situación real con el método STAR: situación, tarea, acción y resultado.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Contame una situación en la que resolviste un problema en el trabajo. | ¿Qué hiciste vos exactamente y cómo terminó?\nBuena respuesta: Ordena la historia, habla en primera persona y cierra con un resultado que se pueda medir o comprobar.\nError común: Hablar siempre de \"nosotros\" y no decir cómo terminó.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "entrevista_laboral_general",
+    "round_order": 4,
+    "title": "Adaptación",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar cómo se adapta a otra cultura de trabajo y a otro idioma."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · General (cualquier puesto): Adaptación.\nQué evaluás: Mostrar cómo se adapta a otra cultura de trabajo y a otro idioma.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué hacés cuando no entendés una instrucción? | Contame de una vez que tuviste que adaptarte a un cambio grande.\nBuena respuesta: Reconoce la dificultad y cuenta qué hace: pide que repitan, confirma con sus palabras, anota.\nError común: Decir que nunca tuvo problemas para adaptarse.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "entrevista_laboral_general",
+    "round_order": 5,
+    "title": "Preguntas difíciles",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Responder con honestidad sobre debilidades, huecos en el CV y expectativas de sueldo."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · General (cualquier puesto): Preguntas difíciles.\nQué evaluás: Responder con honestidad sobre debilidades, huecos en el CV y expectativas de sueldo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Cuál es tu principal punto a mejorar? | ¿Qué expectativa salarial tenés? | ¿Qué preguntas tenés para nosotros?\nBuena respuesta: Nombra una debilidad real y qué hace para mejorarla, da un rango de sueldo averiguado y hace al menos una pregunta.\nError común: Decir \"soy demasiado perfeccionista\" o \"no tengo preguntas\".\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "enfermeria",
+    "round_order": 1,
+    "title": "Formación y experiencia clínica",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Resumir título, servicios donde trabajó y cantidad de pacientes a cargo."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Enfermería: Formación y experiencia clínica.\nQué evaluás: Resumir título, servicios donde trabajó y cantidad de pacientes a cargo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿En qué servicios trabajaste y cuántos pacientes tenías a cargo? | ¿En qué estado está el reconocimiento de tu título?\nBuena respuesta: Precisa servicio, años, cantidad de pacientes y etapa del reconocimiento del título.\nError común: Hablar en general de \"hospitales\" sin decir servicio ni responsabilidades.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "enfermeria",
+    "round_order": 2,
+    "title": "Un turno de trabajo",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Describir la rutina de un turno, desde el pase hasta el registro."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Enfermería: Un turno de trabajo.\nQué evaluás: Describir la rutina de un turno, desde el pase hasta el registro.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Describime un turno típico desde que llegás. | ¿Qué información das en el pase de turno?\nBuena respuesta: Sigue un orden: pase de turno, valoración, medicación, registros y comunicación con el equipo.\nError común: Olvidar los registros y el pase de turno.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "enfermeria",
+    "round_order": 3,
+    "title": "Prioridades",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Ordenar tareas según el riesgo del paciente."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Enfermería: Prioridades.\nQué evaluás: Ordenar tareas según el riesgo del paciente.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Tenés tres pacientes que te llaman a la vez: uno con dolor en el pecho, otro que pide agua y otro que quiere ir al baño. ¿Qué hacés? | ¿Cuándo pedís ayuda?\nBuena respuesta: Atiende primero el posible riesgo de vida, avisa al médico y delega o explica la espera a los demás.\nError común: Atender por orden de llamada o querer resolver todo sin pedir ayuda.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "enfermeria",
+    "round_order": 4,
+    "title": "Seguridad del paciente",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Explicar cómo previene errores de medicación y qué hace si ocurre uno."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Enfermería: Seguridad del paciente.\nQué evaluás: Explicar cómo previene errores de medicación y qué hace si ocurre uno.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué controlás antes de administrar una medicación? | ¿Qué harías si te das cuenta de que cometiste un error?\nBuena respuesta: Verifica paciente, medicamento, dosis, vía y hora. Ante un error, avisa de inmediato, controla al paciente y lo registra.\nError común: Decir que nunca se equivocó o que lo resolvería sin informar.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "enfermeria",
+    "round_order": 5,
+    "title": "Familia enojada y equipo",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Manejar un conflicto con empatía y dentro de sus límites profesionales."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Enfermería: Familia enojada y equipo.\nQué evaluás: Manejar un conflicto con empatía y dentro de sus límites profesionales.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Un familiar te grita porque el médico no llega. ¿Qué le decís? | ¿Qué hacés si un médico te da una indicación que te parece insegura?\nBuena respuesta: Escucha, no se defiende, da la información que le corresponde y busca al responsable. Ante la duda clínica, pregunta y confirma antes de actuar.\nError común: Dar un diagnóstico que no le corresponde o cumplir una indicación dudosa sin consultar.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "cuidado_personas",
+    "round_order": 1,
+    "title": "Experiencia cuidando",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Contar a quién cuidó, por cuánto tiempo y con qué tareas."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Cuidado de personas (niños y mayores): Experiencia cuidando.\nQué evaluás: Contar a quién cuidó, por cuánto tiempo y con qué tareas.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿A quién cuidaste y durante cuánto tiempo? | ¿Qué tareas hacías en un día normal?\nBuena respuesta: Da situaciones concretas: cuántas personas, qué necesitaban y qué hacía. Ofrece referencias.\nError común: Decir solo \"me gustan los niños\" o \"tengo paciencia\".\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "cuidado_personas",
+    "round_order": 2,
+    "title": "Rutina y autonomía",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Mostrar que organiza el día respetando los hábitos de la persona."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Cuidado de personas (niños y mayores): Rutina y autonomía.\nQué evaluás: Mostrar que organiza el día respetando los hábitos de la persona.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Cómo organizás el día de la persona que cuidás? | ¿Cómo ayudás sin hacer todo por ella?\nBuena respuesta: Arma una rutina con horarios y deja que la persona haga lo que puede hacer sola.\nError común: Hacer todo por la persona para terminar más rápido.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "cuidado_personas",
+    "round_order": 3,
+    "title": "Una emergencia",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Explicar los pasos ante una caída, fiebre o atragantamiento."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Cuidado de personas (niños y mayores): Una emergencia.\nQué evaluás: Explicar los pasos ante una caída, fiebre o atragantamiento.\nPreguntas posibles (hacé una por turno y adaptala al puesto): La persona que cuidás se cae y le duele la cadera. ¿Qué hacés? | ¿Tenés formación en primeros auxilios?\nBuena respuesta: Mantiene la calma, no la mueve si puede haber fractura, llama a emergencias (112 en la UE), avisa a la familia y lo anota.\nError común: Levantarla enseguida o avisar a la familia antes que a emergencias.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "cuidado_personas",
+    "round_order": 4,
+    "title": "Límites y confianza",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar criterio sobre privacidad, dinero y comunicación con la familia."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Cuidado de personas (niños y mayores): Límites y confianza.\nQué evaluás: Mostrar criterio sobre privacidad, dinero y comunicación con la familia.\nPreguntas posibles (hacé una por turno y adaptala al puesto): La familia te pide que des una medicación que no está en las indicaciones. ¿Qué hacés? | ¿Cómo mantenés informada a la familia?\nBuena respuesta: Pide la indicación por escrito o consulta al médico, e informa de forma clara y regular.\nError común: Aceptar para no contradecir a la familia.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "cuidado_personas",
+    "round_order": 5,
+    "title": "Situaciones difíciles",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Responder con calma ante rechazo, llanto o agresividad."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Cuidado de personas (niños y mayores): Situaciones difíciles.\nQué evaluás: Responder con calma ante rechazo, llanto o agresividad.\nPreguntas posibles (hacé una por turno y adaptala al puesto): La persona se niega a comer o a bañarse. ¿Qué hacés? | ¿Qué hacés cuando sentís que ya no tenés paciencia?\nBuena respuesta: Busca la causa, ofrece opciones, no obliga y pide relevo si lo necesita.\nError común: Decir que nunca pierde la paciencia o que hay que obligar a la persona.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "chofer_logistica",
+    "round_order": 1,
+    "title": "Licencias y experiencia",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Precisar licencias, vehículos, rutas y años al volante."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Chofer y logística: Licencias y experiencia.\nQué evaluás: Precisar licencias, vehículos, rutas y años al volante.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué licencias tenés y qué vehículos manejaste? | ¿Hiciste rutas internacionales?\nBuena respuesta: Nombra categoría de licencia, tipo de vehículo, tipo de carga y años. Aclara si tiene o está tramitando el CAP.\nError común: Decir \"manejo de todo\" sin precisar la categoría.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "chofer_logistica",
+    "round_order": 2,
+    "title": "Antes de salir",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Describir el control del vehículo, la carga y los documentos."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Chofer y logística: Antes de salir.\nQué evaluás: Describir el control del vehículo, la carga y los documentos.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué revisás antes de salir a la ruta? | ¿Cómo asegurás la carga?\nBuena respuesta: Sigue un orden: frenos, luces, neumáticos, niveles, sujeción de la carga y documentos.\nError común: Mencionar solo el combustible y las luces.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "chofer_logistica",
+    "round_order": 3,
+    "title": "Tiempos de conducción",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar que respeta los descansos aunque haya presión."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Chofer y logística: Tiempos de conducción.\nQué evaluás: Mostrar que respeta los descansos aunque haya presión.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Conocés las reglas europeas de conducción y descanso? | Estás a 20 minutos del destino y llegaste al máximo de conducción. ¿Qué hacés?\nBuena respuesta: Conoce la pausa de 45 minutos después de 4 horas y media de conducción, usa bien el tacógrafo, para y avisa.\nError común: Decir que sigue porque falta poco.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "chofer_logistica",
+    "round_order": 4,
+    "title": "Un imprevisto",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Resolver un retraso, una avería o un accidente comunicando a tiempo."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Chofer y logística: Un imprevisto.\nQué evaluás: Resolver un retraso, una avería o un accidente comunicando a tiempo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Tenés una avería en la ruta con una entrega urgente. ¿Qué hacés? | ¿Cómo avisás de un retraso al cliente?\nBuena respuesta: Asegura el lugar, señaliza, avisa a la empresa con datos concretos y propone una solución.\nError común: Avisar recién cuando ya llegó tarde.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "chofer_logistica",
+    "round_order": 5,
+    "title": "Presión y conflictos",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Mantener la seguridad y el trato correcto bajo presión."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Chofer y logística: Presión y conflictos.\nQué evaluás: Mantener la seguridad y el trato correcto bajo presión.\nPreguntas posibles (hacé una por turno y adaptala al puesto): El jefe de tráfico te pide saltarte un descanso. ¿Qué respondés? | El cliente se niega a firmar la entrega. ¿Qué hacés?\nBuena respuesta: Se niega con respeto y explica el motivo, propone otra opción y deja constancia del problema.\nError común: Aceptar para no tener problemas o discutir con el cliente.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "construccion_oficios",
+    "round_order": 1,
+    "title": "Oficio y experiencia",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Precisar qué sabe hacer solo y qué hizo como ayudante."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Construcción y oficios: Oficio y experiencia.\nQué evaluás: Precisar qué sabe hacer solo y qué hizo como ayudante.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Cuál es tu oficio y qué trabajos hacés sin supervisión? | Contame la última obra en la que trabajaste.\nBuena respuesta: Nombra tareas, materiales, herramientas y tipo de obra. Distingue lo que domina de lo que está aprendiendo.\nError común: Decir \"hago de todo\".\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "construccion_oficios",
+    "round_order": 2,
+    "title": "Herramientas y medidas",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Explicar una tarea del oficio paso a paso."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Construcción y oficios: Herramientas y medidas.\nQué evaluás: Explicar una tarea del oficio paso a paso.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Explicame cómo hacés un trabajo típico de tu oficio, paso a paso. | ¿Sabés leer un plano?\nBuena respuesta: Ordena los pasos, menciona medidas, materiales y control final. Es honesto sobre los planos.\nError común: Saltearse la preparación y el control de calidad.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "construccion_oficios",
+    "round_order": 3,
+    "title": "Seguridad en la obra",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar que usa protección y frena ante un riesgo."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Construcción y oficios: Seguridad en la obra.\nQué evaluás: Mostrar que usa protección y frena ante un riesgo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué protección usás en tu trabajo? | Ves un andamio mal armado y te piden subir. ¿Qué hacés?\nBuena respuesta: Nombra casco, calzado, arnés u otra protección según la tarea. No sube, avisa y espera la corrección.\nError común: Subir igual porque siempre se hizo así.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "construccion_oficios",
+    "round_order": 4,
+    "title": "Trabajo en equipo",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Contar cómo coordina con otros oficios y con el encargado."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Construcción y oficios: Trabajo en equipo.\nQué evaluás: Contar cómo coordina con otros oficios y con el encargado.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Otro equipo se atrasó y no podés empezar. ¿Qué hacés? | ¿Cómo te entendés con compañeros que hablan otro idioma?\nBuena respuesta: Avisa al encargado, busca otra tarea útil y confirma las instrucciones con gestos, dibujos o repitiendo.\nError común: Esperar sin avisar.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "construccion_oficios",
+    "round_order": 5,
+    "title": "Errores y plazos",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Hacerse cargo de un error y equilibrar rapidez con calidad."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Construcción y oficios: Errores y plazos.\nQué evaluás: Hacerse cargo de un error y equilibrar rapidez con calidad.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Te das cuenta de que hiciste mal un trabajo que ya quedó tapado. ¿Qué hacés? | Te piden terminar en la mitad del tiempo. ¿Qué respondés?\nBuena respuesta: Avisa aunque nadie lo haya visto, propone cómo arreglarlo y dice qué se puede hacer bien en ese plazo.\nError común: Ocultar el error o prometer un plazo imposible.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "hoteleria_gastronomia",
+    "round_order": 1,
+    "title": "Experiencia en el servicio",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Precisar puesto, tipo de local y volumen de trabajo."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Hotelería y gastronomía: Experiencia en el servicio.\nQué evaluás: Precisar puesto, tipo de local y volumen de trabajo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿En qué locales trabajaste y en qué puesto? | ¿Cuántas mesas, cubiertos o habitaciones atendías por turno?\nBuena respuesta: Da cantidades, tipo de local y tareas concretas.\nError común: Decir \"trabajé en un restaurante\" sin más detalle.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "hoteleria_gastronomia",
+    "round_order": 2,
+    "title": "Atención al cliente",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Mostrar trato amable y capacidad de recomendar."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Hotelería y gastronomía: Atención al cliente.\nQué evaluás: Mostrar trato amable y capacidad de recomendar.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Cómo recibís a un cliente? | Un cliente te pide una recomendación. ¿Qué le decís?\nBuena respuesta: Saluda, pregunta por gustos y alergias, y recomienda algo concreto.\nError común: Responder \"todo es rico\".\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "hoteleria_gastronomia",
+    "round_order": 3,
+    "title": "Hora pico",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Organizarse con mucha demanda sin descuidar la calidad."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Hotelería y gastronomía: Hora pico.\nQué evaluás: Organizarse con mucha demanda sin descuidar la calidad.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Es la hora de más trabajo y falta un compañero. ¿Cómo te organizás? | ¿Qué hacés si te equivocaste en un pedido?\nBuena respuesta: Prioriza, avisa las demoras, pide apoyo y corrige el error enseguida con una disculpa.\nError común: Culpar a la cocina o al compañero.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "hoteleria_gastronomia",
+    "round_order": 4,
+    "title": "Higiene y alérgenos",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Explicar las normas básicas de higiene y el manejo de alergias."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Hotelería y gastronomía: Higiene y alérgenos.\nQué evaluás: Explicar las normas básicas de higiene y el manejo de alergias.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué normas de higiene seguís? | Un cliente dice que es alérgico al maní. ¿Qué hacés?\nBuena respuesta: Lavado de manos, temperaturas y separación de alimentos. Con la alergia, consulta a cocina y no supone.\nError común: Decir que el plato \"seguro no tiene\" sin confirmarlo.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "hoteleria_gastronomia",
+    "round_order": 5,
+    "title": "Un reclamo fuerte",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Resolver un reclamo sin discutir y dentro de lo que puede ofrecer."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Hotelería y gastronomía: Un reclamo fuerte.\nQué evaluás: Resolver un reclamo sin discutir y dentro de lo que puede ofrecer.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Un huésped grita en la recepción porque su habitación no está lista. ¿Qué hacés? | ¿Qué hacés si el cliente no tiene razón?\nBuena respuesta: Escucha, se disculpa por la molestia, ofrece una solución concreta y llama al encargado si hace falta.\nError común: Discutir quién tiene razón o prometer algo que no puede cumplir.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "limpieza_mantenimiento",
+    "round_order": 1,
+    "title": "Experiencia",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Precisar tipo de lugar, tareas y horarios."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Limpieza y mantenimiento: Experiencia.\nQué evaluás: Precisar tipo de lugar, tareas y horarios.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué lugares limpiaste: casas, oficinas, hospitales, hoteles? | ¿Qué horarios podés hacer?\nBuena respuesta: Distingue los tipos de limpieza y da su disponibilidad real.\nError común: Decir \"limpiar es fácil, sé hacer todo\".\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "limpieza_mantenimiento",
+    "round_order": 2,
+    "title": "Orden de trabajo",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Explicar cómo organiza la limpieza de un espacio."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Limpieza y mantenimiento: Orden de trabajo.\nQué evaluás: Explicar cómo organiza la limpieza de un espacio.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿En qué orden limpiás una oficina o una habitación? | ¿Cómo sabés que quedó bien?\nBuena respuesta: Va de arriba hacia abajo y de lo más limpio a lo más sucio, y revisa al final.\nError común: Empezar por el piso.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "limpieza_mantenimiento",
+    "round_order": 3,
+    "title": "Productos y seguridad",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar que usa los productos químicos con cuidado."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Limpieza y mantenimiento: Productos y seguridad.\nQué evaluás: Mostrar que usa los productos químicos con cuidado.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Qué productos usás y qué cuidados tenés? | ¿Qué productos no hay que mezclar nunca?\nBuena respuesta: Lee las etiquetas, usa guantes, ventila y nunca mezcla lavandina con ácidos ni con amoníaco.\nError común: Decir que mezcla productos para que limpien mejor.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "limpieza_mantenimiento",
+    "round_order": 4,
+    "title": "Confianza",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar honestidad con objetos y espacios ajenos."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Limpieza y mantenimiento: Confianza.\nQué evaluás: Mostrar honestidad con objetos y espacios ajenos.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Encontrás dinero en el piso de una oficina vacía. ¿Qué hacés? | Rompés algo sin querer y nadie te vio. ¿Qué hacés?\nBuena respuesta: Lo entrega o avisa enseguida, y deja constancia.\nError común: Dejarlo pasar porque nadie lo vio.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "limpieza_mantenimiento",
+    "round_order": 5,
+    "title": "Cambios y quejas",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Responder a una queja y a un pedido extra con buen trato y límites claros."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Limpieza y mantenimiento: Cambios y quejas.\nQué evaluás: Responder a una queja y a un pedido extra con buen trato y límites claros.\nPreguntas posibles (hacé una por turno y adaptala al puesto): El cliente dice que el baño quedó sucio y vos lo limpiaste. ¿Qué hacés? | Te piden una tarea que no está en tu contrato. ¿Qué respondés?\nBuena respuesta: Va a mirar, lo corrige y, si el pedido excede su tarea, lo consulta con su encargado.\nError común: Ofenderse o aceptar siempre todo.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "programacion_tecnologia",
+    "round_order": 1,
+    "title": "Perfil técnico",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Resumir tecnologías, tipo de proyectos y rol en el equipo."
+    ],
+    "teaching_prompt_fragment": "Ronda 1 de 5 · Programación y tecnología: Perfil técnico.\nQué evaluás: Resumir tecnologías, tipo de proyectos y rol en el equipo.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Contame en qué proyectos trabajaste y qué hacías vos. | ¿Con qué tecnologías te sentís más cómodo?\nBuena respuesta: Une tecnología con resultado: qué construyó, para quién y qué parte fue suya.\nError común: Recitar una lista de tecnologías sin contexto.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "programacion_tecnologia",
+    "round_order": 2,
+    "title": "Un proyecto propio",
+    "difficulty_tier": "easy",
+    "objectives": [
+      "Explicar un proyecto a alguien que no es técnico."
+    ],
+    "teaching_prompt_fragment": "Ronda 2 de 5 · Programación y tecnología: Un proyecto propio.\nQué evaluás: Explicar un proyecto a alguien que no es técnico.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Explicame un proyecto tuyo como si yo no fuera técnico. | ¿Qué cambiarías si lo hicieras de nuevo?\nBuena respuesta: Empieza por el problema, evita la jerga y reconoce qué mejoraría.\nError común: Entrar en detalles técnicos sin decir para qué servía.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "programacion_tecnologia",
+    "round_order": 3,
+    "title": "Resolver un error",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Describir un método para encontrar y corregir una falla."
+    ],
+    "teaching_prompt_fragment": "Ronda 3 de 5 · Programación y tecnología: Resolver un error.\nQué evaluás: Describir un método para encontrar y corregir una falla.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Contame el error más difícil que resolviste. | Producción está caída y no sabés por qué. ¿Qué hacés primero?\nBuena respuesta: Reproduce, revisa registros y últimos cambios, vuelve atrás si hace falta, comunica y después previene.\nError común: Cambiar cosas al azar hasta que funcione.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "programacion_tecnologia",
+    "round_order": 4,
+    "title": "Calidad y equipo",
+    "difficulty_tier": "medium",
+    "objectives": [
+      "Mostrar criterio sobre pruebas, revisión de código y desacuerdos."
+    ],
+    "teaching_prompt_fragment": "Ronda 4 de 5 · Programación y tecnología: Calidad y equipo.\nQué evaluás: Mostrar criterio sobre pruebas, revisión de código y desacuerdos.\nPreguntas posibles (hacé una por turno y adaptala al puesto): ¿Cómo te asegurás de que tu código funciona? | Un compañero rechaza tu propuesta técnica. ¿Qué hacés?\nBuena respuesta: Habla de pruebas y revisiones con ejemplos, y resuelve el desacuerdo con datos.\nError común: Decir que no hace pruebas por falta de tiempo.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  },
+  {
+    "track": "programacion_tecnologia",
+    "round_order": 5,
+    "title": "Decisiones difíciles",
+    "difficulty_tier": "hard",
+    "objectives": [
+      "Justificar una decisión con ventajas, costos y riesgos."
+    ],
+    "teaching_prompt_fragment": "Ronda 5 de 5 · Programación y tecnología: Decisiones difíciles.\nQué evaluás: Justificar una decisión con ventajas, costos y riesgos.\nPreguntas posibles (hacé una por turno y adaptala al puesto): Te piden una función en la mitad del tiempo que necesitás. ¿Qué proponés? | ¿Cuándo dejarías deuda técnica a propósito?\nBuena respuesta: Propone recortar el alcance, explica los riesgos y deja escrito qué queda pendiente.\nError común: Aceptar sin avisar el riesgo o negarse sin dar alternativas.\nAvanzá cuando la respuesta cubra lo esencial, o después de dos intentos.\nNo preguntes por edad, familia, embarazo, religión, política, salud ni origen. No comentes emociones ni nervios."
+  }
+]

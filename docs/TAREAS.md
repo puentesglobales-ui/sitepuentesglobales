@@ -72,6 +72,7 @@ Marcar `[x]` al terminar y pasarla a "Hecho".
 | 39 | Apuntar el sitio al Supabase de la UE y corregir nombre y región en `render.yaml` | 30 min | 11 |
 
 ## Hecho
+- [x] Contenido del simulador (8 entrevistas, 40 rondas) y de idiomas (inglés y alemán A1–B2, 48 lecciones), rúbricas propuestas y pedido único para Alex IO (`docs/CONTENIDO-PRACTICA.md`, `docs/PEDIDO-ALEXIO.md`). Puentes Globales guarda el avance de idiomas y puede mandar idioma, país, dificultad, CV y lección de inicio: apagado hasta `ALEXIO_CONTEXTO=1`. Falta: aprobación del dueño y que Alex IO lo cargue (tareas 15, 16, 24, 26 y 27).
 - [x] Evaluador de visas con respuestas escritas (`evaluador-visa.html`, tabla `pg_evaluaciones`): con cuenta, hasta 3 por día; se guardan siempre y, con `ALEXIO_EVALUADOR=1`, la IA de Alex IO devuelve puntaje, visas que encajan, qué falta y próximos pasos. Reemplaza al cálculo de 3 listas del inicio.
 - [x] Voz con funciones del navegador en idiomas y simulador: escuchar cada respuesta, leerlas solas, dictar la respuesta y aviso cuando no se entendió claro (sin grabar ni guardar audio).
 - [x] Simulador e idiomas conectados a la API motor de Alex IO (contrato real `/api/engine`), con modo prueba para administradores, uso gratis único, historial, rúbrica y puntaje, tope de 40 respuestas, "Próximamente" y sin venta hasta `ALEXIO_PRODUCTOS`. Se quitó el simulador viejo de textos fijos.

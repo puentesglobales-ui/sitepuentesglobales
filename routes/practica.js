@@ -4,7 +4,7 @@ import { adminDisponible, seleccionar, insertar, actualizar } from '../services/
 import { resolverOrg } from '../services/marcaBlanca.js';
 import { esAdmin } from '../controllers/adminController.js';
 import {
-  PRODUCTO_MOTOR, productoDisponible, motorConfigurado, crearSesion, enviarTurno, terminarSesion, catalogo,
+  PRODUCTO_MOTOR, productoDisponible, motorConfigurado, contextoAmpliado, crearSesion, enviarTurno, terminarSesion, catalogo,
   normalizarResultado, normalizarEvaluacion, ErrorMotor
 } from '../services/alexioMotor.js';
 
@@ -32,7 +32,7 @@ function validarProducto(req, res, next) {
 
 async function perfilDe(userId) {
   try {
-    return (await seleccionar('pg_perfiles', `select=puesto,paises&user_id=eq.${userId}`))[0] || null;
+    return (await seleccionar('pg_perfiles', `select=puesto,paises,resumen&user_id=eq.${userId}`))[0] || null;
   } catch { return null; } // sin creador de CV todavía: se pide todo en el formulario
 }
 
@@ -40,24 +40,77 @@ async function perfilDe(userId) {
 async function opcionesDe(producto) {
   const c = await catalogo();
   if (producto === 'simulador') return (c.coach || []).map(t => ({ track: t.track, rondas: t.rounds }));
-  return (c.tutor || []).map(t => ({ idioma: t.language, lecciones: t.lessons, niveles: t.cefr_levels || [] }));
+  return (c.tutor || []).map(t => ({
+    idioma: t.language, lecciones: t.lessons, niveles: t.cefr_levels || [],
+    // Con el contexto ampliado el catálogo trae la lista: permite empezar en el nivel de la persona.
+    lista: (Array.isArray(t.items) ? t.items : []).map(i => ({ numero: Number(i.index), titulo: String(i.title || ''), nivel: String(i.level || '') })).filter(i => i.numero >= 1)
+  }));
+}
+
+const IDIOMAS_ENTREVISTA = ['es', 'en', 'de', 'fr', 'it', 'nl', 'pl', 'pt'];
+const DIFICULTADES = ['easy', 'medium', 'hard'];
+
+// El resumen del CV es texto libre: antes de mandarlo se sacan nombre, emails, teléfonos y enlaces.
+export function resumenSinContacto(resumen, nombre = '') {
+  // Primero contacto y después el nombre: al revés, un email como ana@… quedaría a medias.
+  let t = String(resumen || '').replace(/[^\s@]+@[^\s@]+/g, '').replace(/(https?:\/\/|www\.)\S+/gi, '').replace(/\+?\d[\d\s().-]{7,}\d/g, '');
+  for (const parte of String(nombre).split(/\s+/).filter(p => p.length > 2)) {
+    t = t.replace(new RegExp(`(?<![\\p{L}])${parte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), '');
+  }
+  return t.replace(/\s+/g, ' ').trim().slice(0, 1200);
+}
+
+/**
+ * Avance en idiomas: la lección más alta a la que llegó la persona en cada idioma. Sale de
+ * sus propias sesiones (contexto.leccion se actualiza en cada avance), así que no hace falta
+ * otra tabla. completo = pasó la última lección.
+ */
+export function progresoDe(sesiones, opciones) {
+  const progreso = {};
+  for (const o of opciones || []) {
+    const total = Number(o.lecciones) || 0;
+    const llego = Math.max(0, ...sesiones.filter(s => s.contexto?.idioma_objetivo === o.idioma).map(s => Number(s.contexto.leccion) || 1));
+    if (llego) progreso[o.idioma] = { leccion: Math.min(llego, total || llego), total, completo: total > 0 && llego > total };
+  }
+  return progreso;
+}
+
+function sesionesDeIdiomas(userId) {
+  return seleccionar('pg_sesiones_ia', `select=contexto&user_id=eq.${userId}&producto=eq.idiomas&order=created_at.desc&limit=200`);
 }
 
 /**
  * Arma dos contextos: el que se guarda en Puentes Globales (para el historial) y el que se
  * manda a Alex IO, con solo lo que su API acepta hoy. Nunca lleva email, nombre ni contacto.
  */
-export function armarContexto(producto, body = {}, perfil = null, opciones = []) {
+export function armarContexto(producto, body = {}, perfil = null, opciones = [], { progreso = {}, nombre = '' } = {}) {
+  const ampliado = contextoAmpliado();
   if (producto === 'simulador') {
     const puesto = texto(body.puesto || perfil?.puesto, 120);
     if (puesto.length < 2) return { error: 'Indicá el puesto al que te postulás.' };
     const track = opciones.find(o => o.track === body.track)?.track || opciones[0]?.track;
     if (!track) return { error: 'Todavía no hay entrevistas cargadas. Probá más tarde.', code: 'sin_contenido' };
-    return { contexto: { puesto, pais_destino: texto(body.pais_destino, 60) || null, track }, motor: { track, role: puesto } };
+    const contexto = { puesto, pais_destino: texto(body.pais_destino, 60) || null, track };
+    const motor = { track, role: puesto };
+    if (ampliado) {
+      contexto.idioma_entrevista = IDIOMAS_ENTREVISTA.includes(body.idioma_entrevista) ? body.idioma_entrevista : 'es';
+      contexto.dificultad = DIFICULTADES.includes(body.dificultad) ? body.dificultad : 'medium';
+      Object.assign(motor, { interview_language: contexto.idioma_entrevista, difficulty: contexto.dificultad });
+      if (contexto.pais_destino) motor.country = contexto.pais_destino;
+      // Solo si la persona marcó la casilla.
+      const cv = body.usar_cv === true ? resumenSinContacto(perfil?.resumen, nombre) : '';
+      if (cv) motor.cv_summary = cv;
+    }
+    return { contexto, motor };
   }
   const opcion = opciones.find(o => o.idioma === body.idioma_objetivo);
   if (!opcion) return { error: 'Elegí uno de los idiomas disponibles.' };
-  return { contexto: { idioma_objetivo: opcion.idioma }, motor: { language: opcion.idioma } };
+  if (!ampliado) return { contexto: { idioma_objetivo: opcion.idioma, leccion: 1 }, motor: { language: opcion.idioma } };
+  // Lección elegida: la primera del nivel pedido, desde cero o donde quedó.
+  const previo = progreso[opcion.idioma];
+  const delNivel = (opcion.lista || []).filter(i => i.nivel === body.nivel).map(i => i.numero);
+  const leccion = delNivel.length ? Math.min(...delNivel) : body.desde_cero === true || !previo || previo.completo ? 1 : previo.leccion;
+  return { contexto: { idioma_objetivo: opcion.idioma, leccion }, motor: { language: opcion.idioma, start_lesson: leccion } };
 }
 
 const publica = s => s && ({
@@ -102,11 +155,13 @@ router.get('/:producto', requireUser, validarProducto, async (req, res) => {
       }) : null
     ]);
     const activa = sesiones.find(s => s.estado === 'activa');
+    const progreso = producto === 'idiomas' && opciones ? progresoDe(await sesionesDeIdiomas(req.user.id), opciones) : null;
     res.json({
       success: true, disponible, modo_prueba: modoPrueba(req, producto), opciones, error_opciones: errorOpciones,
+      ampliado: contextoAmpliado(), progreso,
       activa: publica(activa) || null,
       historial: sesiones.filter(s => s.estado === 'terminada').map(s => ({ id: s.id, created_at: s.created_at, puntaje: s.puntaje, contexto: s.contexto, resultado: s.resultado })),
-      sugerido: perfil ? { puesto: perfil.puesto, paises: perfil.paises || [] } : null
+      sugerido: perfil ? { puesto: perfil.puesto, paises: perfil.paises || [], tiene_resumen: Boolean(perfil.resumen) } : null
     });
   } catch (err) { errorMotor(res, err); }
 });
@@ -116,7 +171,10 @@ router.post('/:producto/sesiones', requireUser, validarProducto, async (req, res
   if (!puedeUsar(req, producto)) return res.status(409).json({ success: false, code: 'proximamente', error: 'Esta herramienta todavía no está disponible.' });
   try {
     const [perfil, opciones] = await Promise.all([producto === 'simulador' ? perfilDe(req.user.id) : null, opcionesDe(producto)]);
-    const { contexto, motor: contextoMotor, error, code } = armarContexto(producto, req.body || {}, perfil, opciones);
+    const { contexto, motor: contextoMotor, error, code } = armarContexto(producto, req.body || {}, perfil, opciones, {
+      progreso: producto === 'idiomas' && contextoAmpliado() ? progresoDe(await sesionesDeIdiomas(req.user.id), opciones) : {},
+      nombre: req.user.user_metadata?.full_name || req.user.user_metadata?.name || ''
+    });
     if (error) return res.status(code ? 409 : 400).json({ success: false, code, error });
 
     const herramienta = HERRAMIENTA[producto];
@@ -167,7 +225,10 @@ router.post('/:producto/sesiones/:id/turnos', requireUser, validarProducto, asyn
       { rol: 'usuario', texto: mensaje, clave, at: ahora },
       { rol: 'ia', texto: String(t.reply || ''), evaluacion: normalizarEvaluacion(t.evaluacion_del_turno), terminada: turnos >= MAX_TURNOS, at: ahora }
     ];
-    await actualizar('pg_sesiones_ia', `id=eq.${sesion.id}`, { mensajes: [...mensajes, ...nuevos], turnos, updated_at: ahora });
+    const cambios = { mensajes: [...mensajes, ...nuevos], turnos, updated_at: ahora };
+    // Idiomas: cada avance suma una lección, para seguir desde ahí en la próxima sesión.
+    if (sesion.producto === 'idiomas' && nuevos[1].evaluacion?.avanzo) cambios.contexto = { ...sesion.contexto, leccion: (Number(sesion.contexto?.leccion) || 1) + 1 };
+    await actualizar('pg_sesiones_ia', `id=eq.${sesion.id}`, cambios);
     res.json({ success: true, respuesta: nuevos[1].texto, evaluacion: nuevos[1].evaluacion, terminada: nuevos[1].terminada });
   } catch (err) { errorMotor(res, err, sesion); }
 });
