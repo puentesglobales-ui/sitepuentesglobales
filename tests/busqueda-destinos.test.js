@@ -102,3 +102,27 @@ test('buscador en vivo: la misma búsqueda no gasta cuota dos veces; las vacías
         assert.equal(n, 4);
     } finally { AdapterManager.buscar = real; limpiarCache(); }
 });
+
+test('toda Europa: si un país falla, los demás siguen; y se alternan los países', async () => {
+    const { API_SOURCES } = await import('../config/apis.js');
+    const real = globalThis.fetch, antes = { ...API_SOURCES.adzuna }, pedidas = [];
+    Object.assign(API_SOURCES.adzuna, { enabled: true, appId: 'x', appKey: 'y' });
+    let caidos = ['nl'];
+    globalThis.fetch = async u => {
+        const pais = /adzuna.*\/([a-z]{2})\/search/.exec(String(u))?.[1];
+        if (!pais) return Response.json({ results: [], jobs: [], data: [] });
+        pedidas.push(String(u));
+        if (caidos.includes(pais)) return new Response('', { status: 429 });
+        return Response.json({ results: [1, 2].map(i => ({ id: pais + i, title: `Oferta ${pais}${i}`, company: { display_name: 'E' + pais }, redirect_url: `https://x.com/${pais}${i}` })) });
+    };
+    try {
+        const { jobs } = await AdapterManager.buscar('electricista', 'europa');
+        assert.equal(jobs.length, 10);
+        assert.equal(new Set(jobs.slice(0, 5).map(j => j.pais)).size, 5);
+        caidos = ADZUNA_EUROPA;
+        await assert.rejects(AdzunaAdapter.fetchJobs('x', 'europa', { europa: true, destino: '' }), /429/);
+        caidos = [];
+        await AdapterManager.buscar('medico', 'us');
+        assert.match(pedidas.at(-1), /what_exclude=DPT/);
+    } finally { globalThis.fetch = real; Object.assign(API_SOURCES.adzuna, antes); }
+});

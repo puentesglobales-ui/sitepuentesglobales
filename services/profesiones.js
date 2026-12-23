@@ -90,6 +90,8 @@ export const PROFESIONES = [
   {
     titulo: 'médico/médica', regulada: true,
     claves: ['medico', 'medica', 'doctor', 'doctora', 'medico general', 'medica general'],
+    // En EE. UU. "Doctor of Physical Therapy" es el título de un fisioterapeuta.
+    excluir: ['DPT', 'physical therapy', 'physical therapist'],
     terminos: {
       es: ['médico', 'médica', 'facultativo'],
       en: ['doctor', 'physician', 'GP', 'medical officer'],

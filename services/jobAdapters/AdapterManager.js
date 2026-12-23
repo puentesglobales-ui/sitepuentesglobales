@@ -1,7 +1,8 @@
 import { API_SOURCES, RSS_FEEDS } from '../../config/apis.js';
 import { DESTINOS, ADZUNA_TODOS, ADZUNA_EUROPA, PAISES_EUROPA, esEuropa, resolverDestino, normalizar } from '../destinos.js';
 import { traducirProfesion } from '../esco.js';
-import { ordenarOfertas } from '../ranking.js';
+import { ordenarOfertas, alternarPaises } from '../ranking.js';
+import { buscarEnDiccionario } from '../profesiones.js';
 
 /**
  * Cada adaptador recibe (query, location, ctx):
@@ -59,11 +60,13 @@ export class AdzunaAdapter {
     const destino = ctx.destino ?? resolverDestino(location);
     const paises = destino ? [DESTINOS[destino]?.adzuna].filter(Boolean) : ctx.europa ? ADZUNA_EUROPA : ADZUNA_TODOS;
     const porPagina = paises.length > 1 ? 8 : 20;
+    const sueltas = (ctx.excluir || []).filter(t => !/\s/.test(t));
+    const excluir = sueltas.length ? `&what_exclude=${encodeURIComponent(sueltas.join(' '))}` : '';
 
-    const listas = await Promise.all(paises.map(async pais => {
+    const respuestas = await Promise.allSettled(paises.map(async pais => {
       const idioma = DESTINOS[pais].idiomas[0];
       const what = parametrosAdzuna(terminosPara(ctx, [idioma], query));
-      const url = `${cfg.url}/${pais}/search/1?app_id=${cfg.appId}&app_key=${cfg.appKey}&results_per_page=${porPagina}${what}&content-type=application/json`;
+      const url = `${cfg.url}/${pais}/search/1?app_id=${cfg.appId}&app_key=${cfg.appKey}&results_per_page=${porPagina}${what}${excluir}&content-type=application/json`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -93,7 +96,11 @@ export class AdzunaAdapter {
         contrato_tipo: j.contract_type || null
       }));
     }));
-    return listas.flat();
+    // Un país que falla no puede dejar sin ofertas a los demás.
+    const fallas = respuestas.flatMap((r, i) => r.status === 'rejected' ? [`${paises[i]}: ${r.reason?.message}`] : []);
+    if (fallas.length) console.warn('Adzuna, países con error:', fallas.join('; '));
+    if (fallas.length && fallas.length === paises.length) throw new Error(fallas[0]);
+    return respuestas.flatMap(r => r.status === 'fulfilled' ? r.value : []);
   }
 }
 
@@ -116,6 +123,7 @@ export class ReedAdapter {
       description: limpiar(j.jobDescription),
       url: j.jobUrl,
       source: 'Reed.co.uk',
+      pais: 'gb',
       tags: [j.expirationDate ? `Expira: ${j.expirationDate}` : 'Europa'],
       created_at: j.date
     }));
@@ -401,7 +409,8 @@ export class AdapterManager {
     const destino = resolverDestino(location);
     const profesion = query ? await withTimeout(traducirProfesion(query), 8000).catch(() => null) : null;
     const europa = !destino && esEuropa(location);
-    const ctx = { destino, europa, terminos: profesion?.terminos || null };
+    const excluir = buscarEnDiccionario(query)?.excluir || [];
+    const ctx = { destino, europa, terminos: profesion?.terminos || null, excluir };
 
     // "Toda Europa": solo fuentes que cubren algún país europeo (deja afuera las de remoto).
     const adaptadores = adaptadoresPara(destino).filter(a => !europa || PAISES_EUROPA.some(c => a.cubre(c)));
@@ -409,7 +418,8 @@ export class AdapterManager {
 
     const crudos = results
       .filter(r => r.status === 'fulfilled' && Array.isArray(r.value))
-      .flatMap(r => r.value);
+      .flatMap(r => r.value)
+      .filter(j => !excluir.some(t => normalizar(j.title).includes(normalizar(t))));
 
     const idiomas = destino ? DESTINOS[destino].idiomas : ['en', 'de', 'es'];
     const terminos = profesion
@@ -418,7 +428,10 @@ export class AdapterManager {
 
     // Se agrupa por OFERTA, no por URL: la misma oferta en tres portales tiene tres
     // URLs distintas y entraba tres veces. Y se ordena por lo que sirve.
-    const jobs = ordenarOfertas(crudos, { terminos });
+    // Sin un país elegido hay ofertas en varios idiomas: puntúan los títulos de todos.
+    const paraOrdenar = destino ? terminos : Object.values(profesion?.terminos || {}).flat();
+    const ordenadas = ordenarOfertas(crudos, { terminos: paraOrdenar });
+    const jobs = destino ? ordenadas : alternarPaises(ordenadas);
 
     return {
       jobs,

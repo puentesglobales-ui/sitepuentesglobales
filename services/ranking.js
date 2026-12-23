@@ -129,6 +129,22 @@ export function agruparOfertas(jobs = []) {
 }
 
 /**
+ * Alterna países respetando el orden dentro de cada uno: buscando en varios a la vez, la
+ * fuente que manda más ofertas de un país no puede tapar a los demás.
+ */
+export function alternarPaises(jobs = []) {
+  const grupos = new Map();
+  for (const j of jobs) {
+    const k = j.pais || j.source || '';
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(j);
+  }
+  const listas = [...grupos.values()], salida = [];
+  for (let i = 0; salida.length < jobs.length; i++) for (const l of listas) if (l[i]) salida.push(l[i]);
+  return salida;
+}
+
+/**
  * El pipeline que usa la búsqueda: agrupa, puntúa y ordena.
  *
  * `limite` corta la lista: una búsqueda que devuelve 300 ofertas no se lee, y
