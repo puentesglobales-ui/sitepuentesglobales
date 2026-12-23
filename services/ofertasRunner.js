@@ -30,11 +30,12 @@ export const DIAS_PARA_INACTIVAR = 21;
 
 /**
  * El tramo que toca en esta corrida. Antes se pedían siempre las primeras 12 y el resto del
- * catálogo no se sincronizaba nunca. Avanza un tramo por cada media jornada.
+ * catálogo no se sincronizaba nunca. Avanza un tramo por día: correrlo
+ * más seguido repite el tramo y gasta cuota de Adzuna (~250 consultas por mes).
  */
 export function tramoDe(consultas, max, ahora = new Date()) {
     if (consultas.length <= max) return consultas;
-    const vuelta = Math.floor(ahora.getTime() / (12 * 60 * 60 * 1000));
+    const vuelta = Math.floor(ahora.getTime() / (24 * 60 * 60 * 1000));
     const inicio = (vuelta * max) % consultas.length;
     return [...consultas, ...consultas].slice(inicio, inicio + max);
 }

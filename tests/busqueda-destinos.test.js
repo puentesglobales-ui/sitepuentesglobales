@@ -81,7 +81,7 @@ test('la sincronización recorre todo el catálogo con el tiempo, sin pasarse de
     assert.ok(todas.some(c => c.destino === 'us') && todas.some(c => c.destino === 'au') && todas.some(c => c.destino === 'ca'));
     const vistas = new Set();
     for (let i = 0; i < Math.ceil(todas.length / 12) + 1; i++) {
-        const t = tramoDe(todas, 12, new Date(i * 12 * 3600 * 1000));
+        const t = tramoDe(todas, 12, new Date(i * 24 * 3600 * 1000));
         assert.equal(t.length, 12);
         t.forEach(c => vistas.add(`${c.destino}|${c.termino}`));
     }
