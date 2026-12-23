@@ -216,6 +216,58 @@ export const PROFESIONES = [
       it: ['fisioterapista'],
       pl: ['fizjoterapeuta']
     }
+  },
+  {
+    titulo: 'cocinero/cocinera',
+    claves: ['cocinero', 'cocinera', 'chef', 'ayudante de cocina', 'cocina'],
+    terminos: {
+      es: ['cocinero', 'cocinera', 'ayudante de cocina'],
+      en: ['cook', 'chef', 'kitchen assistant', 'line cook'],
+      de: ['Koch', 'Köchin', 'Küchenhilfe', 'Jungkoch'],
+      nl: ['kok', 'keukenhulp'],
+      fr: ['cuisinier', 'commis de cuisine'],
+      it: ['cuoco', 'aiuto cuoco'],
+      pl: ['kucharz', 'pomoc kuchenna']
+    }
+  },
+  {
+    titulo: 'camarero/camarera',
+    claves: ['camarero', 'camarera', 'mozo', 'moza', 'mesero', 'mesera', 'mozo de restaurante', 'barman'],
+    terminos: {
+      es: ['camarero', 'camarera', 'ayudante de camarero'],
+      en: ['waiter', 'waitress', 'server', 'bartender'],
+      de: ['Kellner', 'Kellnerin', 'Servicekraft', 'Servicemitarbeiter'],
+      nl: ['ober', 'bediening', 'horecamedewerker'],
+      fr: ['serveur', 'serveuse', 'barman'],
+      it: ['cameriere', 'cameriera', 'barista'],
+      pl: ['kelner', 'kelnerka']
+    }
+  },
+  {
+    titulo: 'ingeniero/ingeniera',
+    claves: ['ingeniero', 'ingeniera', 'ingenieria'],
+    terminos: {
+      es: ['ingeniero', 'ingeniera'],
+      en: ['engineer', 'project engineer', 'mechanical engineer', 'civil engineer'],
+      de: ['Ingenieur', 'Ingenieurin', 'Projektingenieur'],
+      nl: ['ingenieur', 'engineer'],
+      fr: ['ingénieur'],
+      it: ['ingegnere'],
+      pl: ['inżynier']
+    }
+  },
+  {
+    titulo: 'administrativo/administrativa',
+    claves: ['administrativo', 'administrativa', 'auxiliar administrativo', 'auxiliar administrativa', 'secretaria', 'secretario', 'empleado administrativo'],
+    terminos: {
+      es: ['administrativo', 'administrativa', 'auxiliar administrativo'],
+      en: ['administrative assistant', 'office administrator', 'office assistant', 'data entry clerk'],
+      de: ['Bürokaufmann', 'Bürokauffrau', 'Sachbearbeiter', 'Verwaltungsmitarbeiter'],
+      nl: ['administratief medewerker'],
+      fr: ['assistant administratif', 'secrétaire'],
+      it: ['impiegato amministrativo', 'segretaria'],
+      pl: ['pracownik biurowy', 'asystent administracyjny']
+    }
   }
 ];
 

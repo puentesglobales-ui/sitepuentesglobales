@@ -3,6 +3,7 @@ import { buscarOfertas } from '../services/ofertasBusqueda.js';
 import { seleccionar, adminDisponible } from '../services/supabaseAdmin.js';
 import { ejecutarSync, tokenValido } from '../services/ofertasRunner.js';
 import { requireUser } from '../services/usage.js';
+import { traducirProfesion } from '../services/esco.js';
 import { recomendar } from '../services/ofertasRecomendadas.js';
 import { clienteOfertas } from '../services/ofertasStore.js';
 import { AdapterManager } from '../services/jobAdapters/AdapterManager.js';
@@ -28,7 +29,7 @@ router.get('/', async (req, res) => {
         });
     }
 
-    const r = await buscarOfertas({ query: req.query, seleccionar });
+    const r = await buscarOfertas({ query: req.query, seleccionar, traducir: traducirProfesion });
 
     if (r.error) {
         return res.status(503).json({

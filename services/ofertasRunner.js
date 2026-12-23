@@ -22,6 +22,23 @@ import { sincronizar } from './ofertasSync.js';
 
 export const MAX_CONSULTAS_DEFAULT = 12;
 
+// Lo que ofrece el sitio. El resto se busca en vivo cuando alguien lo pide.
+export const DESTINOS_SYNC = ['us', 'ca', 'au', 'de', 'es', 'gb', 'fr', 'it', 'nl', 'at', 'be', 'ch', 'pl', 'ie'];
+// Una vuelta completa al catálogo lleva semanas: una oferta no puede darse de baja solo
+// porque todavía no le volvió a tocar el turno.
+export const DIAS_PARA_INACTIVAR = 21;
+
+/**
+ * El tramo que toca en esta corrida. Antes se pedían siempre las primeras 12 y el resto del
+ * catálogo no se sincronizaba nunca. Avanza un tramo por cada media jornada.
+ */
+export function tramoDe(consultas, max, ahora = new Date()) {
+    if (consultas.length <= max) return consultas;
+    const vuelta = Math.floor(ahora.getTime() / (12 * 60 * 60 * 1000));
+    const inicio = (vuelta * max) % consultas.length;
+    return [...consultas, ...consultas].slice(inicio, inicio + max);
+}
+
 /**
  * Construye la lista de consultas. Pura y determinista: mismo catálogo,
  * mismo resultado. Los destinos se ordenan por clave para que el recorte
@@ -112,7 +129,7 @@ export async function ejecutarSync({
     cliente,
     buscar,
     maxConsultas = MAX_CONSULTAS_DEFAULT,
-    destinos,
+    destinos = DESTINOS_SYNC,
     profesiones,
     ahora = new Date(),
 } = {}) {
@@ -125,12 +142,12 @@ export async function ejecutarSync({
 
     enCurso = true;
     try {
-        const consultas = construirConsultas({ destinos, profesiones, max: maxConsultas });
+        const consultas = tramoDe(construirConsultas({ destinos, profesiones, max: 5000 }), maxConsultas, ahora);
         if (consultas.length === 0) {
             return { ejecutado: false, motivo: 'no hay consultas para correr', consultas: 0, guardadas: 0 };
         }
 
-        const r = await sincronizar({ cliente, consultas, buscar, maxConsultas, ahora });
+        const r = await sincronizar({ cliente, consultas, buscar, maxConsultas, ahora, diasParaInactivar: DIAS_PARA_INACTIVAR });
         return { ejecutado: true, motivo: null, ...r };
     } catch (err) {
         return { ejecutado: false, motivo: err.message, consultas: 0, guardadas: 0 };

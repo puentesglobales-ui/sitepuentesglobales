@@ -218,11 +218,14 @@ export async function sincronizar({
             // `terminos` se pasa cuando la consulta los trae (el runner los arma
             // por idioma): los adaptadores los usan para buscar mejor que con
             // una sola palabra.
-            const encontradas = await buscar(c.termino || '', c.pais || '', {
+            const respuesta = await buscar(c.termino || '', c.pais || '', {
                 destino: c.destino,
                 terminos: c.terminos || null,
             });
-            for (const o of encontradas || []) {
+            // El AdapterManager devuelve { jobs, interpretacion }; recorrer ese objeto como si
+            // fuera una lista fallaba en todas las consultas y la base quedaba vacía.
+            const encontradas = Array.isArray(respuesta) ? respuesta : respuesta?.jobs || [];
+            for (const o of encontradas) {
                 const n = normalizarOferta(o, { pais: c.pais, idiomas: c.idiomas });
                 if (n) filas.push(n);
             }

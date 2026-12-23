@@ -1,5 +1,5 @@
 import { API_SOURCES, RSS_FEEDS } from '../../config/apis.js';
-import { DESTINOS, ADZUNA_TODOS, resolverDestino, normalizar } from '../destinos.js';
+import { DESTINOS, ADZUNA_TODOS, ADZUNA_EUROPA, PAISES_EUROPA, esEuropa, resolverDestino, normalizar } from '../destinos.js';
 import { traducirProfesion } from '../esco.js';
 import { ordenarOfertas } from '../ranking.js';
 
@@ -57,7 +57,7 @@ export class AdzunaAdapter {
     const cfg = API_SOURCES.adzuna;
     if (!cfg || !cfg.enabled) return [];
     const destino = ctx.destino ?? resolverDestino(location);
-    const paises = destino ? [DESTINOS[destino]?.adzuna].filter(Boolean) : ADZUNA_TODOS;
+    const paises = destino ? [DESTINOS[destino]?.adzuna].filter(Boolean) : ctx.europa ? ADZUNA_EUROPA : ADZUNA_TODOS;
     const porPagina = paises.length > 1 ? 8 : 20;
 
     const listas = await Promise.all(paises.map(async pais => {
@@ -400,9 +400,11 @@ export class AdapterManager {
   static async buscar(query = '', location = '') {
     const destino = resolverDestino(location);
     const profesion = query ? await withTimeout(traducirProfesion(query), 8000).catch(() => null) : null;
-    const ctx = { destino, terminos: profesion?.terminos || null };
+    const europa = !destino && esEuropa(location);
+    const ctx = { destino, europa, terminos: profesion?.terminos || null };
 
-    const adaptadores = adaptadoresPara(destino);
+    // "Toda Europa": solo fuentes que cubren algún país europeo (deja afuera las de remoto).
+    const adaptadores = adaptadoresPara(destino).filter(a => !europa || PAISES_EUROPA.some(c => a.cubre(c)));
     const results = await Promise.allSettled(adaptadores.map(a => withTimeout(a.fetchJobs(query, location, ctx), 12000)));
 
     const crudos = results
@@ -421,7 +423,7 @@ export class AdapterManager {
     return {
       jobs,
       interpretacion: {
-        destino: destino ? DESTINOS[destino].nombre : 'Todos los destinos',
+        destino: destino ? DESTINOS[destino].nombre : europa ? 'Europa' : 'Todos los destinos',
         profesion: profesion?.titulo || null,
         terminos
       }

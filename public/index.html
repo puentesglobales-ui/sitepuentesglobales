@@ -183,6 +183,7 @@
             .hero h1 { font-size: 2.25rem; }
             .hero { padding-top: 2.5rem; }
             .search-container div { flex-direction: column !important; }
+            .search-container .search-input, .search-container .search-select { flex: 0 0 auto !important; width: 100%; }
         }
 
         footer {
@@ -195,6 +196,7 @@
     <script src="vendor/supabase.js"></script>
     <script src="marca.js"></script>
     <script src="auth-gate.js"></script>
+    <script src="buscador.js"></script>
 </head>
 <body>
 
@@ -230,26 +232,13 @@
                 No emigres <br>
                 <span style="color: #f97316; font-style: italic; background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #fb923c 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">a la suerte.</span>
             </h1>
-            <p><strong>Empleo en Europa para profesionales de Latinoamérica.</strong> Prepárate con tests de selección y postulate a empleos internacionales con patrocinio de visado.</p>
+            <p><strong>Empleo en Europa, Estados Unidos, Canadá y Australia para profesionales de Latinoamérica.</strong> Prepárate con tests de selección y postulate a empleos internacionales con patrocinio de visado.</p>
             
             <form action="#" method="GET" class="search-container" style="display:flex; flex-direction:column; gap:1rem;">
                 <div style="display:flex; gap:1rem; width:100%; flex-wrap:wrap;">
                     <input type="text" name="q" class="search-input" placeholder="¿De qué querés trabajar? Escribilo en español: niñera, enfermera, chofer…" style="flex:2 1 260px; min-width:0;">
-                    <select name="country" class="search-select" style="flex:1 1 180px;">
-                        <option value="">🌍 Todos los destinos</option>
-                        <option value="es">🇪🇸 España</option>
-                        <option value="de">🇩🇪 Alemania</option>
-                        <option value="at">🇦🇹 Austria</option>
-                        <option value="ch">🇨🇭 Suiza</option>
-                        <option value="gb">🇬🇧 Reino Unido</option>
-                        <option value="ie">🇮🇪 Irlanda</option>
-                        <option value="nl">🇳🇱 Países Bajos</option>
-                        <option value="be">🇧🇪 Bélgica</option>
-                        <option value="fr">🇫🇷 Francia</option>
-                        <option value="it">🇮🇹 Italia</option>
-                        <option value="pl">🇵🇱 Polonia</option>
-                        <option value="remoto">🌐 100% Remoto</option>
-                    </select>
+                    <select id="home-frecuentes" class="search-select" aria-label="Búsquedas frecuentes" style="flex:1 1 180px;"></select>
+                    <select name="country" class="search-select" aria-label="Destino" style="flex:1 1 180px;"></select>
                 </div>
                 <p style="font-size:0.85rem; color:#64748b; margin:-0.25rem 0 0;">Buscamos tu profesión en el idioma de cada país: "niñera" también como <em>nanny</em> o <em>Kinderbetreuer</em>.</p>
                 <button type="submit" class="btn-search" style="width:100%;">Buscar Oportunidades</button>
@@ -771,6 +760,8 @@
             renderPublicJobs();
             const form = document.querySelector('form.search-container');
             if (form) {
+                BUSCADOR.destinos(form.querySelector('[name="country"]'));
+                BUSCADOR.frecuentes(document.getElementById('home-frecuentes'), form.querySelector('[name="q"]'));
                 // La búsqueda real (API de empleos) está en search-results.html y exige cuenta.
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();

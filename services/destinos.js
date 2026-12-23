@@ -48,11 +48,15 @@ export const DESTINOS = {
  * No es la lista completa a propósito: el plan gratuito de Adzuna da del orden de
  * 250 consultas por mes, y una búsqueda sin destino consulta **un país por
  * llamada**. Con los 19 países, dos búsquedas se comen la cuota del mes. Se cubre
- * el mercado hispanohablante (España, México, Brasil) y los tres destinos
- * laborales más buscados (Alemania, Reino Unido, Estados Unidos); el resto se
- * ofrece como destino explícito, donde se consulta uno solo.
+ * los destinos que ofrece el sitio: Europa (España, Alemania, Reino Unido), Estados
+ * Unidos, Canadá y Australia; el resto se pide como destino explícito.
  */
-export const ADZUNA_TODOS = ['es', 'de', 'gb', 'us', 'mx', 'br'];
+export const ADZUNA_TODOS = ['es', 'de', 'gb', 'us', 'ca', 'au'];
+
+/** "Toda Europa": mismo criterio, los seis mercados más grandes. */
+export const ADZUNA_EUROPA = ['de', 'es', 'gb', 'fr', 'it', 'nl'];
+export const PAISES_EUROPA = Object.keys(DESTINOS).filter(c => DESTINOS[c].region === 'europa');
+export const esEuropa = texto => normalizar(texto) === 'europa';
 
 export function normalizar(texto = '') {
   return String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();

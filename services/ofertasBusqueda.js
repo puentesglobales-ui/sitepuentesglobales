@@ -18,6 +18,8 @@
  *    la moneda, el filtro se descarta y se informa.
  */
 
+import { PAISES_EUROPA, DESTINOS } from './destinos.js';
+
 const PAIS_VALIDO = /^[a-z]{2}$/i;
 const IDIOMA_VALIDO = /^[a-z]{2}$/i;
 const MONEDA_VALIDA = /^[A-Z]{3}$/;
@@ -40,7 +42,8 @@ export function validarFiltros(query = {}) {
 
     const pais = String(query.pais ?? '').trim();
     if (pais) {
-        if (PAIS_VALIDO.test(pais)) filtros.pais = pais.toLowerCase();
+        if (pais.toLowerCase() === 'europa') filtros.region = 'europa';
+        else if (PAIS_VALIDO.test(pais)) filtros.pais = pais.toLowerCase();
         else ignorados.push('pais');
     }
 
@@ -111,16 +114,21 @@ export function construirQuery({ filtros = {}, pagina = 1, porPagina = 20 } = {}
     const partes = [
         'select=*',
         'activa=eq.true',
+        'fuente=neq.prueba', // ofertas inventadas que se cargaron para probar la base
     ];
 
     if (filtros.pais) partes.push(`pais=eq.${filtros.pais}`);
+    if (filtros.region === 'europa') partes.push(`pais=in.(${PAISES_EUROPA.join(',')})`);
 
     if (filtros.q) {
         const q = encodeURIComponent(filtros.q);
         // ilike con * como comodín en PostgREST. NO usa el índice GIN de
         // tsvector: para eso habría que pasar a textSearch sobre una columna
         // generada. Con el volumen actual, ilike alcanza y es predecible.
-        partes.push(`or=(titulo.ilike.*${q}*,descripcion.ilike.*${q}*)`);
+        // `terminos`: la profesión en el idioma del país. Las ofertas de Alemania están en
+        // alemán: buscar "médico" ahí no encuentra nada. Solo en el título y desde 4 letras.
+        const extra = (filtros.terminos || []).map(limpiarTexto).filter(t => t.length >= 4).map(t => `titulo.ilike.*${encodeURIComponent(t)}*`);
+        partes.push(`or=(${[`titulo.ilike.*${q}*`, `descripcion.ilike.*${q}*`, ...extra].join(',')})`);
     }
 
     if (filtros.contrato) partes.push(`contrato_tiempo=eq.${filtros.contrato}`);
@@ -154,8 +162,15 @@ export function construirQuery({ filtros = {}, pagina = 1, porPagina = 20 } = {}
  * Ejecuta la búsqueda.
  * `seleccionar` se inyecta (por defecto la de supabaseAdmin) para poder testear.
  */
-export async function buscarOfertas({ query = {}, seleccionar, porPagina: forzar } = {}) {
+export async function buscarOfertas({ query = {}, seleccionar, porPagina: forzar, traducir = null } = {}) {
     const { filtros, ignorados, pagina, porPagina } = validarFiltros(query);
+    if (filtros.q && traducir) {
+        const profesion = await traducir(filtros.q).catch(() => null);
+        const idiomas = filtros.pais ? DESTINOS[filtros.pais]?.idiomas || [] : Object.keys(profesion?.terminos || {});
+        const porIdioma = filtros.pais ? 5 : 2; // sin país: los más comunes de cada idioma
+        const terminos = [...new Set(idiomas.flatMap(l => (profesion?.terminos?.[l] || []).slice(0, porIdioma)))].slice(0, 16);
+        if (terminos.length) filtros.terminos = terminos;
+    }
     const tamano = forzar || porPagina;
 
     const qs = construirQuery({ filtros, pagina, porPagina: tamano });

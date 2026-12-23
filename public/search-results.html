@@ -43,6 +43,7 @@
     <script src="vendor/supabase.js"></script>
     <script src="marca.js"></script>
     <script src="auth-gate.js"></script>
+    <script src="buscador.js"></script>
 </head>
 <body>
 
@@ -55,21 +56,8 @@
         <form id="search-form">
             <div class="search-bar">
                 <input type="text" id="f-q" name="q" placeholder="Profesión o puesto, en español: niñera, enfermera, chofer…" aria-label="Profesión o puesto">
-                <select id="f-country" name="country" aria-label="Destino">
-                    <option value="">🌍 Todos los destinos</option>
-                    <option value="es">🇪🇸 España</option>
-                    <option value="de">🇩🇪 Alemania</option>
-                    <option value="at">🇦🇹 Austria</option>
-                    <option value="ch">🇨🇭 Suiza</option>
-                    <option value="gb">🇬🇧 Reino Unido</option>
-                    <option value="ie">🇮🇪 Irlanda</option>
-                    <option value="nl">🇳🇱 Países Bajos</option>
-                    <option value="be">🇧🇪 Bélgica</option>
-                    <option value="fr">🇫🇷 Francia</option>
-                    <option value="it">🇮🇹 Italia</option>
-                    <option value="pl">🇵🇱 Polonia</option>
-                    <option value="remoto">🌐 100% Remoto</option>
-                </select>
+                <select id="f-frecuentes" aria-label="Búsquedas frecuentes"></select>
+                <select id="f-country" name="country" aria-label="Destino"></select>
                 <button type="submit" class="btn-apply">Buscar</button>
             </div>
 
@@ -173,8 +161,12 @@
             };
         }
 
+        BUSCADOR.destinos(document.getElementById('f-country'));
+        const marcarFrecuente = BUSCADOR.frecuentes(document.getElementById('f-frecuentes'), document.getElementById('f-q'));
+
         function pintarFormulario(f) {
             document.getElementById('f-q').value = f.q;
+            marcarFrecuente();
             const sel = document.getElementById('f-country');
             if ([...sel.options].some(o => o.value === f.country)) sel.value = f.country;
             document.getElementById('f-contrato').value = f.contrato;
@@ -183,13 +175,31 @@
 
             document.getElementById('search-title').textContent = f.q
                 ? `Resultados para "${f.q}"`
-                : 'Oportunidades de Empleo en Europa';
+                : 'Ofertas de empleo';
         }
 
         // ── Búsqueda ──────────────────────────────────────────────────────
-        // Primero la base propia (rápida y con filtros). Si todavía no está
-        // disponible (503), se cae al buscador en vivo de siempre: la página
-        // funciona igual antes y después de aplicar la migración.
+        // Primero la base propia (rápida y con filtros). Si no está disponible o trae
+        // pocas, se suma el buscador en vivo: una base a medio llenar no puede dejar a la
+        // persona sin ofertas que sí existen.
+        const POCAS = 10;
+
+        // Lo que se puede comprobar en una oferta en vivo. La visa no: esas fuentes no la
+        // informan, y no se afirma lo que no se sabe.
+        function pasaFiltros(o, f) {
+            if (f.visa) return false;
+            if (f.contrato && o.contrato_tiempo !== f.contrato) return false;
+            if (f.remoto && f.country !== 'remoto' && !/remot|home ?office|teletrabajo|télétravail/i.test(`${o.title} ${o.location} ${o.description}`)) return false;
+            return true;
+        }
+
+        async function enVivo(f, apiBase) {
+            const res = await fetch(`${apiBase}/jobs/search?${new URLSearchParams({ q: f.q, location: f.country })}`);
+            if (!res.ok) throw new Error(`La API respondió ${res.status}`);
+            const data = await res.json();
+            return { ofertas: (data.items || []).filter(o => pasaFiltros(o, f)), interp: data.interpretacion };
+        }
+
         async function buscar(f) {
             const apiBase = window.PG_CONFIG ? window.PG_CONFIG.API_BASE : '/api/v1';
 
@@ -205,22 +215,25 @@
                 const res = await fetch(`${apiBase}/ofertas?${qs}`);
                 if (res.ok) {
                     const data = await res.json();
-                    return {
+                    const base = {
                         origen: 'base',
                         ofertas: data.ofertas || [],
                         hayMas: data.hay_mas === true,
                         ignorados: data.ignorados || [],
                     };
+                    if (f.pagina > 1 || base.ofertas.length >= POCAS || f.visa) return base;
+                    const vivo = await enVivo(f, apiBase).catch(() => null);
+                    if (!vivo) return base;
+                    const clave = o => `${o.titulo || o.title}|${o.empresa || o.company}`.toLowerCase();
+                    const vistas = new Set(base.ofertas.map(clave));
+                    return { ...base, interp: vivo.interp, ofertas: [...base.ofertas, ...vivo.ofertas.filter(o => !vistas.has(clave(o)))] };
                 }
             } catch (_) {
                 // Cae al buscador en vivo.
             }
 
-            const vivo = new URLSearchParams({ q: f.q, location: f.country });
-            const res = await fetch(`${apiBase}/jobs/search?${vivo}`);
-            if (!res.ok) throw new Error(`La API respondió ${res.status}`);
-            const data = await res.json();
-            return { origen: 'vivo', ofertas: data.items || [], hayMas: false, ignorados: [], interp: data.interpretacion };
+            const vivo = await enVivo(f, apiBase);
+            return { origen: 'vivo', ofertas: vivo.ofertas, hayMas: false, ignorados: [], interp: vivo.interp };
         }
 
         async function cargar() {

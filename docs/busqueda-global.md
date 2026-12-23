@@ -44,16 +44,17 @@ arreglar: hay un test de regresión que lo fija.
 
 ## La decisión que no es obvia: la lista sin destino es corta
 
-`ADZUNA_TODOS` pasó de 5 a **6**: España, Alemania, Reino Unido, Estados Unidos,
-México y Brasil.
+`ADZUNA_TODOS` tiene **6** países: España, Alemania, Reino Unido, Estados Unidos,
+Canadá y Australia (desde el 23/12/2026; antes estaban México y Brasil, que siguen
+disponibles como destino en la API). "Toda Europa" usa `ADZUNA_EUROPA`, también de 6.
 
 **No es la lista completa a propósito.** El plan gratuito de Adzuna da del orden de
 **250 consultas por mes**, y una búsqueda sin destino consulta **un país por
 llamada**. Con los 19 países, **dos búsquedas se comen la cuota del mes** y el
 sitio queda sin búsqueda hasta el mes siguiente.
 
-La lista curada cubre el mercado hispanohablante (España, México, Brasil) y los
-tres destinos laborales más buscados (Alemania, Reino Unido, Estados Unidos). **El
+La lista curada cubre los destinos que ofrece el sitio. Además, cada búsqueda en vivo
+se guarda 6 horas en memoria para no gastar cuota en repetidas. **El
 resto se ofrece como destino explícito, donde se consulta uno solo.**
 
 **Si algún día hay plan pago, esta constante es la que se agranda.** Hay un test
