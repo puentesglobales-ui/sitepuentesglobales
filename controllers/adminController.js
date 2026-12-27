@@ -24,6 +24,8 @@ async function checkApi(source) {
   if (!source.enabled) {
     return { ...base, estado: 'sin_clave', detalle: `Falta cargar: ${source.requiresKey.join(', ')}` };
   }
+  // Probarla gastaría créditos: se informa que está configurada y el resultado lo da la carga.
+  if (source.diaria) return { ...base, estado: 'diaria', detalle: 'Clave cargada. Se carga una vez por día.' };
   const started = Date.now();
   try {
     const jobs = await withTimeout(ADAPTERS[source.id].fetchJobs('', ''));

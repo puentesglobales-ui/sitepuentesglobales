@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { buscarOfertas } from '../services/ofertasBusqueda.js';
 import { seleccionar, adminDisponible } from '../services/supabaseAdmin.js';
 import { ejecutarSync, tokenValido } from '../services/ofertasRunner.js';
+import { cargarFuentesDiarias } from '../services/fuentesDiarias.js';
 import { requireUser } from '../services/usage.js';
 import { traducirProfesion } from '../services/esco.js';
 import { recomendar } from '../services/ofertasRecomendadas.js';
@@ -82,7 +83,8 @@ router.post('/sync', async (req, res) => {
         maxConsultas,
     });
 
-    res.status(r.ejecutado ? 200 : 409).json(r);
+    const diarias = r.ejecutado ? await cargarFuentesDiarias() : [];
+    res.status(r.ejecutado ? 200 : 409).json({ ...r, diarias });
 });
 
 export default router;

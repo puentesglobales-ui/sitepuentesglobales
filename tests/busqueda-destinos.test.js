@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const ctx = vm.createContext({ window: {}, document: {} });
 vm.runInContext(fs.readFileSync(new URL('../public/buscador.js', import.meta.url), 'utf8'), ctx);
-const { FRECUENTES, GRUPOS } = ctx.window.BUSCADOR;
+const { FRECUENTES, CALIFICADAS, GRUPOS } = ctx.window.BUSCADOR;
 const { DESTINOS, ADZUNA_TODOS, ADZUNA_EUROPA, esEuropa } = await import('../services/destinos.js');
 const { buscarEnDiccionario } = await import('../services/profesiones.js');
 const { construirQuery, validarFiltros, buscarOfertas } = await import('../services/ofertasBusqueda.js');
@@ -19,10 +19,10 @@ const { buscarConCache, limpiarCache, CACHE_MS } = await import('../controllers/
 test('20 búsquedas frecuentes, todas con traducción a los idiomas de los destinos', () => {
     assert.equal(FRECUENTES.length, 20);
     assert.equal(new Set(FRECUENTES.map(f => f[0])).size, 20);
-    for (const [valor] of FRECUENTES) {
+    for (const [valor] of [...FRECUENTES, ...CALIFICADAS]) {
         const p = buscarEnDiccionario(valor);
         assert.ok(p, `"${valor}" no está en el diccionario`);
-        for (const l of ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl']) assert.ok(p.terminos[l]?.length, `${valor} sin ${l}`);
+        for (const l of ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl', 'no']) assert.ok(p.terminos[l]?.length, `${valor} sin ${l}`);
     }
 });
 

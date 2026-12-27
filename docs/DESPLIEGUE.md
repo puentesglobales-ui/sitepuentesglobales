@@ -86,7 +86,7 @@ Necesita `SUPABASE_URL` y `SUPABASE_SECRET_KEY` en tu entorno local.
 
 | Frecuencia | Endpoint | Header |
 |---|---|---|
-| cada 30 min | `POST /api/v1/ofertas/sync` | `x-sync-token: <OFERTAS_SYNC_TOKEN>` |
+| **1 vez por día** (más seguido agota la cuota de Adzuna) | `POST /api/v1/ofertas/sync?max=4` | `x-sync-token: <OFERTAS_SYNC_TOKEN>` |
 | 9:00 todos los días | `POST /api/v1/alertas/enviar` | `x-sync-token: <OFERTAS_SYNC_TOKEN>` |
 | 3:00 todos los días | `POST /api/v1/cuenta/borrados-pendientes` | `x-sync-token: <BORRADOS_TOKEN>` |
 

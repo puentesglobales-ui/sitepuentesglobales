@@ -21,7 +21,7 @@ export const DESTINOS = {
   fr: { nombre: 'Francia', adzuna: 'fr', idiomas: ['fr'], region: 'europa' },
   it: { nombre: 'Italia', adzuna: 'it', idiomas: ['it'], region: 'europa' },
   pl: { nombre: 'Polonia', adzuna: 'pl', idiomas: ['pl'], region: 'europa' },
-  no: { nombre: 'Noruega', adzuna: null, idiomas: ['en'], region: 'europa' },
+  no: { nombre: 'Noruega', adzuna: null, idiomas: ['no', 'en'], region: 'europa' },
 
   // ── América ───────────────────────────────────────────────────────────────
   us: { nombre: 'Estados Unidos', adzuna: 'us', idiomas: ['en', 'es'], region: 'america' },

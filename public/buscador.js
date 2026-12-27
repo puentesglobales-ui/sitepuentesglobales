@@ -16,6 +16,11 @@ window.BUSCADOR = (function () {
         ['cocinero', 'Cocinero/a'], ['camarero', 'Camarero/a o mozo/a'], ['limpieza', 'Limpieza'], ['chofer', 'Chofer'], ['operario de almacen', 'Operario/a de almacén'],
         ['albañil', 'Albañil o construcción'], ['electricista', 'Electricista'], ['plomero', 'Plomero/a'], ['mecanico', 'Mecánico/a'], ['trabajador agricola', 'Trabajo agrícola']
     ];
+    const CALIFICADAS = [
+        ['soldador', 'Soldador/a'], ['carpintero', 'Carpintero/a'], ['tornero', 'Tornero o fresador CNC'], ['tecnico en refrigeracion', 'Técnico/a en refrigeración'], ['mecanico industrial', 'Mecánico/a industrial o mantenimiento'], ['electromecanico', 'Electromecánico/a'], ['operador de grua', 'Operador/a de grúa'], ['operador de maquinaria pesada', 'Operador/a de maquinaria pesada'], ['pintor', 'Pintor/a'], ['techador', 'Techador/a'], ['instalador solar', 'Instalador/a solar'],
+        ['arquitecto', 'Arquitecto/a'], ['ingeniero civil', 'Ingeniero/a civil'], ['ingeniero mecanico', 'Ingeniero/a mecánico'], ['ingeniero electrico', 'Ingeniero/a eléctrico'], ['contador', 'Contador/a'], ['analista de datos', 'Analista de datos'], ['administrador de sistemas', 'Administrador/a de sistemas'], ['jefe de proyecto', 'Jefe/a de proyecto'], ['docente', 'Docente'],
+        ['farmaceutico', 'Farmacéutico/a'], ['odontologo', 'Odontólogo/a'], ['veterinario', 'Veterinario/a'], ['psicologo', 'Psicólogo/a'], ['matrona', 'Matrona u obstetra'], ['tecnico de laboratorio', 'Técnico/a de laboratorio'], ['tecnico radiologo', 'Técnico/a en radiología']
+    ];
     const opcion = (valor, texto) => { const o = document.createElement('option'); o.value = valor; o.textContent = texto; return o; };
     const simple = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
@@ -30,13 +35,14 @@ window.BUSCADOR = (function () {
     }
 
     function frecuentes(select, input) {
-        select.replaceChildren(opcion('', 'Búsquedas frecuentes'), ...FRECUENTES.map(([v, t]) => opcion(v, t)));
-        const marcar = () => { const f = FRECUENTES.find(([v]) => simple(v) === simple(input.value)); select.value = f ? f[0] : ''; };
+        const grupo = (nombre, lista) => { const g = document.createElement('optgroup'); g.label = nombre; g.append(...lista.map(([v, t]) => opcion(v, t))); return g; };
+        select.replaceChildren(opcion('', 'Búsquedas frecuentes'), grupo('Las más buscadas', FRECUENTES), grupo('Oficios y profesiones calificadas', CALIFICADAS));
+        const marcar = () => { const f = [...FRECUENTES, ...CALIFICADAS].find(([v]) => simple(v) === simple(input.value)); select.value = f ? f[0] : ''; };
         select.addEventListener('change', () => { input.value = select.value; if (!select.value) input.focus(); });
         input.addEventListener('input', marcar);
         marcar();
         return marcar;
     }
 
-    return { destinos, frecuentes, FRECUENTES, GRUPOS };
+    return { destinos, frecuentes, FRECUENTES, CALIFICADAS, GRUPOS };
 })();

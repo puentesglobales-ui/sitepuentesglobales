@@ -6,7 +6,7 @@ import { instalar } from './helpers/supabaseFalso.js';
 
 Object.assign(process.env, {
     SUPABASE_SECRET_KEY: 'sb_secret_prueba', ALEXIO_ENGINE_URL: 'https://motor.test', ALEXIO_ENGINE_KEY: 'k', ALEXIO_REF_SECRET: 's', ALEXIO_PRODUCTOS: 'simulador',
-    OFERTAS_SYNC_TOKEN: 'token-cron', JOOBLE_API_KEY: 'clave-jooble', BA_JOBSUCHE: '1'
+    OFERTAS_SYNC_TOKEN: 'token-cron', JOOBLE_KEY_DE: 'clave-jooble', BA_JOBSUCHE: '1'
 });
 const { validarPropuesta, importarCV } = await import('../services/cvImportar.js');
 const { sinContacto } = await import('../services/textoSeguro.js');
@@ -20,7 +20,7 @@ let db, pedidos, respuestas;
 const desinstalar = instalar({
     db: () => db, usuarios: { 't-ana': { id: ANA, email: 'ana@x.test', email_confirmed_at: 'x' } },
     otros: async (u, init) => {
-        if (!['motor.test', 'jooble.org', 'rest.arbeitsagentur.de'].includes(u.hostname)) return null;
+        if (!['motor.test', 'de.jooble.org', 'rest.arbeitsagentur.de'].includes(u.hostname)) return null;
         pedidos.push({ url: u, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
         const r = respuestas.shift();
         return Response.json(r?.cuerpo ?? r, { status: r?.status ?? 200 });
@@ -105,13 +105,15 @@ test('recomendadas: los términos no rompen el filtro y la visa no suma con pasa
 });
 
 /* ─── Fuentes ─────────────────────────────────────────────────────────── */
-test('Jooble: país en inglés, término traducido y datos normalizados', async () => {
+test('Jooble: sitio y clave del país, término traducido y datos normalizados', async () => {
     respuestas = [{ jobs: [{ id: 9, title: '<b>Pflegekraft</b>', location: 'Berlin', snippet: 'texto', link: 'https://jooble.org/x', updated: '2026-01-01' }, { id: 10, title: 'sin enlace' }] }];
     const r = await JoobleAdapter.fetchJobs('enfermera', '', { destino: 'de', terminos: { de: ['Pflegekraft'] } });
-    assert.equal(pedidos[0].body.location, 'Germany');
+    assert.equal(pedidos[0].url.href, 'https://de.jooble.org/api/clave-jooble');
+    assert.equal(pedidos[0].body.location, 'Deutschland');
     assert.equal(pedidos[0].body.keywords, 'Pflegekraft');
     assert.deepEqual(r.map(j => [j.id, j.title, j.pais]), [['jooble_9', 'Pflegekraft', 'de']]);
-    assert.deepEqual(await JoobleAdapter.fetchJobs('x', '', { destino: '' }), [], 'sin destino no gasta cuota');
+    assert.deepEqual(await JoobleAdapter.fetchJobs('x', '', { destino: 'fr' }), [], 'sin clave de ese país no consulta');
+    assert.equal(pedidos.length, 1);
 });
 
 test('Agencia alemana: enlace propio salvo que el externo sea una dirección web', async () => {

@@ -8,6 +8,9 @@
  * `claves` (sin tildes ni mayúsculas no hace falta: se normaliza) y los términos que
  * aparecen en los títulos de las ofertas de cada idioma, del más común al menos común.
  */
+import { normalizar } from './destinos.js';
+import { PROFESIONES_CALIFICADAS, NORUEGO } from './profesionesCalificadas.js';
+
 export const PROFESIONES = [
   {
     titulo: 'enfermero/enfermera', regulada: true,
@@ -270,10 +273,12 @@ export const PROFESIONES = [
       it: ['impiegato amministrativo', 'segretaria'],
       pl: ['pracownik biurowy', 'asystent administracyjny']
     }
-  }
+  },
+  ...PROFESIONES_CALIFICADAS
 ];
 
-import { normalizar } from './destinos.js';
+for (const p of PROFESIONES) p.terminos.no ||= p.claves.map(c => NORUEGO[normalizar(c)]).find(Boolean);
+
 
 const INDICE = new Map();
 // Se indexan las claves y también el título ("enfermero/enfermera"), que es lo que guarda el CV.

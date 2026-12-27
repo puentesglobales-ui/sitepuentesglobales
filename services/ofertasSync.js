@@ -221,6 +221,7 @@ export async function sincronizar({
             const respuesta = await buscar(c.termino || '', c.pais || '', {
                 destino: c.destino,
                 terminos: c.terminos || null,
+                excluir: c.excluir || null,
             });
             // El AdapterManager devuelve { jobs, interpretacion }; recorrer ese objeto como si
             // fuera una lista fallaba en todas las consultas y la base quedaba vacía.

@@ -130,25 +130,33 @@ export class ReedAdapter {
   }
 }
 
-// Jooble busca en más de 60 países. El país va en inglés y dentro de "location".
-const paisEnIngles = codigo => new Intl.DisplayNames(['en'], { type: 'region' }).of(codigo.toUpperCase());
+// Jooble: un sitio y una clave por país. El país va en el idioma de ese sitio ("Deutschland").
+const nombreLocal = codigo => new Intl.DisplayNames([DESTINOS[codigo].idiomas[0]], { type: 'region' }).of(codigo.toUpperCase());
+const sitioJooble = codigo => codigo === 'us' ? 'jooble.org' : `${codigo === 'gb' ? 'uk' : codigo}.jooble.org`;
 
 export class JoobleAdapter {
-  static cubre(destino) { return Boolean(destino) && destino !== 'remoto'; }
+  static cubre(destino) { return destino !== 'remoto'; }
 
   static async fetchJobs(query = '', location = '', ctx = {}) {
     const cfg = API_SOURCES.jooble;
     const destino = ctx.destino ?? resolverDestino(location);
     if (!cfg || !cfg.enabled || !JoobleAdapter.cubre(destino)) return [];
-    const terminos = terminosPara(ctx, [DESTINOS[destino].idiomas[0]], query);
-    const res = await fetch(`${cfg.url}/${cfg.apiKey}`, {
+    const paises = (destino ? [destino] : ctx.europa ? PAISES_EUROPA : ADZUNA_TODOS).filter(p => cfg.claves[p]);
+    const r = await Promise.allSettled(paises.map(p => JoobleAdapter.enPais(p, query, ctx, paises.length > 1 ? 8 : 20)));
+    if (paises.length && r.every(x => x.status === 'rejected')) throw r[0].reason;
+    return r.flatMap(x => x.status === 'fulfilled' ? x.value : []);
+  }
+
+  static async enPais(destino, query, ctx, max) {
+    const [termino = ''] = terminosPara(ctx, [DESTINOS[destino].idiomas[0]], query);
+    const res = await fetch(`https://${sitioJooble(destino)}/api/${API_SOURCES.jooble.claves[destino]}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keywords: terminos.slice(0, 3).join(' OR '), location: paisEnIngles(destino) })
+      body: JSON.stringify({ keywords: termino, location: nombreLocal(destino) })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    return (data.jobs || []).filter(j => j.link).slice(0, 20).map(j => ({
+    return (data.jobs || []).filter(j => j.link).slice(0, max).map(j => ({
       id: `jooble_${j.id}`,
       title: limpiar(j.title, 200).replace(/\.\.\.$/, '') || 'Oferta de Empleo',
       company: j.company || 'Empresa Confidencial',
@@ -405,11 +413,12 @@ export class AdapterManager {
    * Busca en todas las fuentes que cubren el destino, con la profesión traducida.
    * Devuelve { jobs, interpretacion } para que el sitio muestre cómo se entendió la búsqueda.
    */
-  static async buscar(query = '', location = '') {
+  static async buscar(query = '', location = '', previo = {}) {
     const destino = resolverDestino(location);
-    const profesion = query ? await withTimeout(traducirProfesion(query), 8000).catch(() => null) : null;
+    // La sincronización ya trae los términos en el idioma del país: no hay nada que traducir.
+    const profesion = previo.terminos ? { titulo: query, terminos: previo.terminos } : query ? await withTimeout(traducirProfesion(query), 8000).catch(() => null) : null;
     const europa = !destino && esEuropa(location);
-    const excluir = buscarEnDiccionario(query)?.excluir || [];
+    const excluir = previo.excluir || buscarEnDiccionario(query)?.excluir || [];
     const ctx = { destino, europa, terminos: profesion?.terminos || null, excluir };
 
     // "Toda Europa": solo fuentes que cubren algún país europeo (deja afuera las de remoto).

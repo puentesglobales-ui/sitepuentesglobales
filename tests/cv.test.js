@@ -15,11 +15,11 @@ globalThis.fetch = async (url, init) => {
     if (u.hostname !== 'ec.europa.eu') return realFetch(url, init);
     llamadasEsco++;
     if (u.pathname.endsWith('/search')) {
-        return Response.json({ _embedded: { results: [{ title: 'soldador/soldadora', uri: 'http://data.europa.eu/esco/occupation/x1' }] } });
+        return Response.json({ _embedded: { results: [{ title: 'relojero/relojera', uri: 'http://data.europa.eu/esco/occupation/x1' }] } });
     }
     return Response.json({
-        preferredLabel: { es: 'soldador/soldadora', de: 'Schweißer/Schweißerin', en: 'welder' },
-        alternativeLabel: { de: ['Metallschweißer'] }
+        preferredLabel: { es: 'relojero/relojera', de: 'Uhrmacher/Uhrmacherin', en: 'watchmaker' },
+        alternativeLabel: { de: ['Uhrentechniker'] }
     });
 };
 
@@ -109,8 +109,8 @@ test('sugerir: diccionario primero, sin ESCO con pocas letras', async () => {
 });
 
 test('sugerir: completa con ESCO y sin duplicados', async () => {
-    const r = await get('/sugerir?q=soldador');
-    assert.ok(r.sugerencias.some(s => s.titulo === 'soldador/soldadora' && s.fuente === 'esco'));
+    const r = await get('/sugerir?q=relojero');
+    assert.ok(r.sugerencias.some(s => s.titulo === 'relojero/relojera' && s.fuente === 'esco'));
     const titulos = r.sugerencias.map(s => s.titulo);
     assert.equal(new Set(titulos).size, titulos.length);
 });
@@ -124,10 +124,10 @@ test('traducir: el título del diccionario da los nombres por país y si es regu
 });
 
 test('traducir: profesión fuera del diccionario va a ESCO', async () => {
-    const r = await get('/traducir?q=soldador&paises=de');
+    const r = await get('/traducir?q=relojero&paises=de');
     assert.equal(r.encontrada, true);
     assert.equal(r.regulada, null);
-    assert.deepEqual(r.nombres.de, ['Schweißer', 'Schweißerin', 'Metallschweißer']);
+    assert.deepEqual(r.nombres.de, ['Uhrmacher', 'Uhrmacherin', 'Uhrentechniker']);
 });
 
 test('resumen con partes del modelo sin completar: error', () => {
@@ -138,11 +138,11 @@ test('resumen con partes del modelo sin completar: error', () => {
 test('EE. UU. y Canadá: résumé y aviso de visa', () => {
     assert.equal(G.formatoPara(['us']), 'us');
     assert.equal(G.formatoPara(['ca']), 'us');
-    const t = G.consejosObjetivo({ puesto: 'soldador', paises: ['us'], experiencia_puesto: '3_5' }).map(x => x.texto).join(' | ');
+    const t = G.consejosObjetivo({ puesto: 'relojero', paises: ['us'], experiencia_puesto: '3_5' }).map(x => x.texto).join(' | ');
     assert.match(t, /visa sponsorship/);
 });
 
 test('traducir: EE. UU. usa los nombres en inglés', async () => {
-    const r = await get('/traducir?q=soldador&paises=us');
-    assert.deepEqual(r.nombres.us, ['welder']);
+    const r = await get('/traducir?q=relojero&paises=us');
+    assert.deepEqual(r.nombres.us, ['watchmaker']);
 });

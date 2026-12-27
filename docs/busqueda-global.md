@@ -161,3 +161,18 @@ mundo" hay que correr, con claves reales:
   `node scripts/syncOfertas.js`.
 - Los documentos para el abogado.
 - **Rotar el `PARTNER_PROVISION_TOKEN` que se pegó en texto plano.**
+
+## Fuentes de carga diaria (27/12/2026)
+
+`POST /api/v1/ofertas/sync` hace la carga de siempre y después `services/fuentesDiarias.js`:
+
+- **TheirStack** (`THEIRSTACK_API_KEY`): 1 crédito por oferta. Pide 45 por día
+  (`THEIRSTACK_POR_DIA`), rotando país × grupo de profesiones; la vuelta completa tarda 8
+  días. Si ya se cargó en las últimas 20 horas no vuelve a pedir. El plan gratis es solo
+  para evaluar: con esos datos no se puede publicar.
+- **NAV, Noruega** (`NAV_FEED_TOKEN`, el privado): sigue el listado de altas y bajas desde el
+  último aviso guardado. Sus condiciones exigen quitar enseguida los avisos cerrados.
+
+**Jooble** sí se consulta en vivo, con una clave por país: `JOOBLE_KEY_US`, `JOOBLE_KEY_CA`…
+
+**Programar el sync una vez por día y con `max=4`** (120 consultas de Adzuna por mes).

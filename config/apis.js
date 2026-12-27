@@ -6,6 +6,18 @@
 
 const env = name => (process.env[name] || '').trim();
 
+// Jooble da una clave por país (100 consultas gratis por día cada una): JOOBLE_KEY_US, JOOBLE_KEY_CA…
+// JOOBLE_API_KEY, sin país, es la de jooble.org, que solo trae Estados Unidos.
+export function clavesJooble(vars = process.env) {
+  const claves = {};
+  if ((vars.JOOBLE_API_KEY || '').trim()) claves.us = vars.JOOBLE_API_KEY.trim();
+  for (const [nombre, valor] of Object.entries(vars)) {
+    const pais = /^JOOBLE_KEY_([A-Z]{2})$/.exec(nombre)?.[1].toLowerCase();
+    if (pais && valor.trim()) claves[pais === 'uk' ? 'gb' : pais] = valor.trim();
+  }
+  return claves;
+}
+
 export const API_SOURCES = {
   adzuna: {
     id: 'adzuna',
@@ -29,11 +41,27 @@ export const API_SOURCES = {
   jooble: {
     id: 'jooble',
     name: 'Jooble',
-    enabled: Boolean(env('JOOBLE_API_KEY')),
-    requiresKey: ['JOOBLE_API_KEY'],
+    enabled: Object.keys(clavesJooble()).length > 0,
+    requiresKey: ['JOOBLE_KEY_US, JOOBLE_KEY_CA, JOOBLE_KEY_AU… (una por país)'],
     type: 'free',
-    url: 'https://jooble.org/api',
-    apiKey: env('JOOBLE_API_KEY')
+    claves: clavesJooble()
+  },
+  // Estas dos no se consultan en vivo: se cargan una vez por día (services/fuentesDiarias.js).
+  theirstack: {
+    id: 'theirstack',
+    name: 'TheirStack',
+    enabled: Boolean(env('THEIRSTACK_API_KEY')),
+    requiresKey: ['THEIRSTACK_API_KEY'],
+    type: 'paid',
+    diaria: true
+  },
+  nav: {
+    id: 'nav',
+    name: 'NAV (Noruega)',
+    enabled: Boolean(env('NAV_FEED_TOKEN')),
+    requiresKey: ['NAV_FEED_TOKEN'],
+    type: 'free',
+    diaria: true
   },
   // Agencia Federal de Empleo de Alemania. La clave del cliente es pública e igual para todos;
   // la fuente se activa a mano (BA_JOBSUCHE=1) cuando el dueño confirme sus condiciones de uso.

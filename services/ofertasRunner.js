@@ -72,6 +72,7 @@ export function construirConsultas({
                 idiomas: destino.idiomas,
                 termino: terminos[0],
                 terminos: { [idioma]: terminos },
+                excluir: prof.excluir || [],
             });
         }
         if (lista.length) porDestino.push(lista);
