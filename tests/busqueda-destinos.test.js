@@ -97,6 +97,11 @@ test('buscador en vivo: la misma búsqueda no gasta cuota dos veces; las vacías
         assert.equal(n, 1);
         await buscarConCache('medico', 'us', CACHE_MS + 1);
         assert.equal(n, 2);
+        AdapterManager.buscar = async () => { n++; return { jobs: [{ id: 1 }], incompleta: true }; };
+        await buscarConCache('parcial', 'us', 0); await buscarConCache('parcial', 'us', 1);
+        assert.equal(n, 4, 'un resultado incompleto no se guarda');
+        n = 2;
+        AdapterManager.buscar = async () => { n++; return { jobs }; };
         jobs = [];
         await buscarConCache('nada', 'us', 0); await buscarConCache('nada', 'us', 1);
         assert.equal(n, 4);
@@ -107,6 +112,8 @@ test('toda Europa: si un país falla, los demás siguen; y se alternan los país
     const { API_SOURCES } = await import('../config/apis.js');
     const real = globalThis.fetch, antes = { ...API_SOURCES.adzuna }, pedidas = [];
     Object.assign(API_SOURCES.adzuna, { enabled: true, appId: 'x', appKey: 'y' });
+    const { ESPERA } = await import('../services/jobAdapters/AdapterManager.js');
+    ESPERA.ms = 1;
     let caidos = ['nl'];
     globalThis.fetch = async u => {
         const pais = /adzuna.*\/([a-z]{2})\/search/.exec(String(u))?.[1];
@@ -116,7 +123,9 @@ test('toda Europa: si un país falla, los demás siguen; y se alternan los país
         return Response.json({ results: [1, 2].map(i => ({ id: pais + i, title: `Oferta ${pais}${i}`, company: { display_name: 'E' + pais }, redirect_url: `https://x.com/${pais}${i}` })) });
     };
     try {
-        const { jobs } = await AdapterManager.buscar('electricista', 'europa');
+        const { jobs, incompleta } = await AdapterManager.buscar('electricista', 'europa');
+        assert.equal(incompleta, true);
+        assert.equal(pedidas.filter(u => u.includes('/nl/')).length, 2, 'reintenta una vez');
         assert.equal(jobs.length, 10);
         assert.equal(new Set(jobs.slice(0, 5).map(j => j.pais)).size, 5);
         caidos = ADZUNA_EUROPA;

@@ -51,6 +51,8 @@ const MONEDA_POR_PAIS = {
  *  salario compara 40.000 ZAR contra 40.000 EUR como si fueran lo mismo. */
 export { MONEDA_POR_PAIS };
 
+export const ESPERA = { ms: 1500 };
+
 export class AdzunaAdapter {
   static cubre(destino) { return !destino || Boolean(DESTINOS[destino]?.adzuna); }
 
@@ -67,7 +69,12 @@ export class AdzunaAdapter {
       const idioma = DESTINOS[pais].idiomas[0];
       const what = parametrosAdzuna(terminosPara(ctx, [idioma], query));
       const url = `${cfg.url}/${pais}/search/1?app_id=${cfg.appId}&app_key=${cfg.appKey}&results_per_page=${porPagina}${what}${excluir}&content-type=application/json`;
-      const res = await fetch(url);
+      let res = await fetch(url);
+      // Adzuna rechaza las ráfagas: un solo reintento, un rato después.
+      if (res.status === 429 || res.status === 503) {
+        await new Promise(r => setTimeout(r, ESPERA.ms + Math.random() * ESPERA.ms));
+        res = await fetch(url);
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       return (data.results || []).map(j => ({
@@ -98,6 +105,7 @@ export class AdzunaAdapter {
     }));
     // Un país que falla no puede dejar sin ofertas a los demás.
     const fallas = respuestas.flatMap((r, i) => r.status === 'rejected' ? [`${paises[i]}: ${r.reason?.message}`] : []);
+    if (fallas.length) ctx.incompleta = true;
     if (fallas.length) console.warn('Adzuna, países con error:', fallas.join('; '));
     if (fallas.length && fallas.length === paises.length) throw new Error(fallas[0]);
     return respuestas.flatMap(r => r.status === 'fulfilled' ? r.value : []);
@@ -444,6 +452,8 @@ export class AdapterManager {
 
     return {
       jobs,
+      // Falló alguna fuente: quien guarde este resultado no debe hacerlo por horas.
+      incompleta: Boolean(ctx.incompleta) || results.some(r => r.status === 'rejected'),
       interpretacion: {
         destino: destino ? DESTINOS[destino].nombre : europa ? 'Europa' : 'Todos los destinos',
         profesion: profesion?.titulo || null,

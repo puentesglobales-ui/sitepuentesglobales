@@ -27,7 +27,9 @@ const LISTA = [
   ['instalador/instaladora solar', 'instalador solar|instalador de paneles solares|paneles solares|energia solar', {
     es: 'instalador fotovoltaico|instalador solar', en: 'solar installer|solar panel installer', de: 'Solarteur|Photovoltaik Monteur', nl: 'zonnepanelen monteur', fr: 'installateur photovoltaïque', it: 'installatore fotovoltaico', pl: 'monter fotowoltaiki', pt: 'instalador fotovoltaico', no: 'solcellemontør' }],
   ['arquitecto/arquitecta', 'arquitecto|arquitecta|arquitectura', {
-    es: 'arquitecto|arquitecta', en: 'architect|architectural designer', de: 'Architekt|Architektin|Bauzeichner', nl: 'architect|bouwkundig tekenaar', fr: 'architecte', it: 'architetto', pl: 'architekt', pt: 'arquiteto', no: 'arkitekt' }, true],
+    es: 'arquitecto|arquitecta', en: 'architect|architectural designer', de: 'Architekt|Architektin|Bauzeichner', nl: 'architect|bouwkundig tekenaar', fr: 'architecte', it: 'architetto', pl: 'architekt', pt: 'arquiteto', no: 'arkitekt' }, true,
+    // En informática "architect" es otro trabajo.
+    ['software', 'solution architect', 'solutions architect', 'cloud', 'blockchain', 'data architect', 'enterprise architect', 'system architect', 'systems architect', 'security architect', 'IT-Architekt', 'Softwarearchitekt']],
   ['ingeniero/ingeniera civil', 'ingeniero civil|ingeniera civil|ingenieria civil|ingeniero estructural', {
     es: 'ingeniero civil|ingeniero de caminos', en: 'civil engineer|structural engineer|site engineer', de: 'Bauingenieur|Bauleiter|Tragwerksplaner', nl: 'civiel ingenieur|constructeur', fr: 'ingénieur génie civil|ingénieur structure', it: 'ingegnere civile|ingegnere strutturista', pl: 'inżynier budowy|konstruktor budowlany', pt: 'engenheiro civil', no: 'byggingeniør' }, true],
   ['ingeniero/ingeniera mecánico', 'ingeniero mecanico|ingeniera mecanica|ingenieria mecanica', {
@@ -62,9 +64,10 @@ const LISTA = [
 
 const dividir = t => t.split('|');
 
-export const PROFESIONES_CALIFICADAS = LISTA.map(([titulo, claves, terminos, regulada]) => ({
+export const PROFESIONES_CALIFICADAS = LISTA.map(([titulo, claves, terminos, regulada, excluir]) => ({
   titulo,
   ...(regulada ? { regulada: true } : {}),
+  ...(excluir ? { excluir } : {}),
   claves: dividir(claves),
   terminos: Object.fromEntries(Object.entries(terminos).map(([idioma, t]) => [idioma, dividir(t)]))
 }));
