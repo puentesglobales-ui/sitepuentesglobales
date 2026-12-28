@@ -32,6 +32,11 @@ export const METODOS = {
     nombre: 'PayPal',
     publicos: { client_id: /^[\w-]{20,}$/ },
     secretos: { client_secret: /^[\w-]{20,}$/ }
+  },
+  dlocalgo: {
+    nombre: 'dLocal Go',
+    publicos: {},
+    secretos: { api_key: /^[\w-]{10,}$/, secret_key: /^[\w-]{10,}$/ }
   }
 };
 
@@ -94,7 +99,7 @@ export async function resolverOrg(req) {
     const sub = host.slice(0, -(base.length + 1));
     if (sub !== 'www' && SLUG.test(sub)) return buscarOrg(`slug=eq.${sub}`);
   }
-  if (host && base && host !== base && host !== `www.${base}` && !host.endsWith('.onrender.com') && host !== 'localhost') {
+  if (host && base && host !== base && host !== `www.${base}` && !host.endsWith('.onrender.com') && !host.endsWith('.ondigitalocean.app') && host !== 'localhost') {
     return buscarOrg(`dominio=eq.${encodeURIComponent(host)}`);
   }
   return null;

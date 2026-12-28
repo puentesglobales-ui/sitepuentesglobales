@@ -1,5 +1,5 @@
 /**
- * Integración con Mercado Pago, Stripe y PayPal.
+ * Integración con Mercado Pago, Stripe, PayPal y dLocal Go.
  *
  * Cada proveedor sabe: crear el checkout (devuelve la URL a la que se manda a la persona)
  * y confirmar el pago consultando al propio proveedor. La venta solo se aprueba con lo que
@@ -171,4 +171,40 @@ export const paypal = {
   }
 };
 
-export const PROVEEDORES = { stripe, mercadopago, paypal };
+/* ─── dLocal Go ───────────────────────────────────────────────────────────── */
+// Prueba y producción son cuentas distintas, cada una con sus claves. dLocal Go las ata al
+// sitio declarado al registrarse: no se pueden reutilizar las de otro proyecto.
+const dlocalBase = modo => (modo === 'produccion' ? 'https://api.dlocalgo.com' : 'https://api-sbx.dlocalgo.com');
+const dlocalAuth = s => ({ Authorization: `Bearer ${s.api_key}:${s.secret_key}` });
+
+export const dlocalgo = {
+  async crearCheckout({ secretos, modo, venta, urls }) {
+    const p = await pedirJson(`${dlocalBase(modo)}/v1/payments`, {
+      method: 'POST',
+      headers: { ...dlocalAuth(secretos), 'Content-Type': 'application/json' },
+      // Sin country: el checkout le pregunta el país a la persona y le muestra sus medios locales.
+      body: JSON.stringify({
+        currency: venta.moneda, amount: Number(venta.monto), order_id: venta.id, description: venta.titulo.slice(0, 100),
+        success_url: urls.exito, back_url: urls.cancelado, notification_url: urls.dlocalNotificacion
+      })
+    }, 'dLocal Go');
+    if (!p.redirect_url || !p.id) throw new Error('dLocal Go no devolvió el enlace de pago');
+    return { url: p.redirect_url, checkout_id: String(p.id) };
+  },
+
+  async consultarPago({ secretos, modo }, pagoId) {
+    if (!/^[\w-]{3,60}$/.test(String(pagoId))) throw new Error('Id de pago de dLocal Go no válido');
+    const p = await pedirJson(`${dlocalBase(modo)}/v1/payments/${pagoId}`, { headers: dlocalAuth(secretos) }, 'dLocal Go');
+    return { aprobado: p.status === 'PAID', venta_id: p.order_id, referencia: String(p.id), monto: Number(p.amount), moneda: String(p.currency || '').toUpperCase() };
+  },
+
+  // Authorization: "V2-HMAC-SHA256, Signature: <hex>", firmado sobre apiKey + cuerpo crudo.
+  verificarWebhook(rawBody, cabecera, { api_key, secret_key } = {}) {
+    const firma = /^V2-HMAC-SHA256,\s*Signature:\s*([0-9a-f]{64})$/i.exec(String(cabecera || '').trim())?.[1];
+    if (!firma || !api_key || !secret_key) return false;
+    const esperada = crypto.createHmac('sha256', secret_key).update(api_key + rawBody).digest();
+    return crypto.timingSafeEqual(Buffer.from(firma, 'hex'), esperada);
+  }
+};
+
+export const PROVEEDORES = { stripe, mercadopago, paypal, dlocalgo };

@@ -1,0 +1,40 @@
+# Puentes Globales en DigitalOcean App Platform. Pasos: docs/PASO-A-DIGITALOCEAN.md
+# Las claves NO van acá: se cargan en el panel como variables cifradas.
+name: puentes-globales
+region: nyc
+services:
+  - name: web
+    environment_slug: node-js
+    github:
+      repo: puentesglobales-ui/sitepuentesglobales
+      branch: main
+      deploy_on_push: true
+    build_command: npm ci
+    run_command: npm start
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb # US$5 por mes
+    health_check:
+      http_path: /health
+      initial_delay_seconds: 10
+    envs:
+      - { key: PUBLIC_URL, scope: RUN_TIME, value: "${APP_URL}" }
+      - { key: PUBLIC_BASE_URL, scope: RUN_TIME, value: "${APP_URL}" }
+      - { key: GIT_COMMIT, scope: RUN_AND_BUILD_TIME, value: "${_self.COMMIT_HASH}" }
+      - { key: CLIENT_IP_HEADER, scope: RUN_TIME, value: do-connecting-ip }
+jobs:
+  - name: tareas-diarias
+    kind: SCHEDULED
+    schedule:
+      cron: "0 6 * * *"
+      time_zone: America/Argentina/Buenos_Aires
+    environment_slug: node-js
+    github:
+      repo: puentesglobales-ui/sitepuentesglobales
+      branch: main
+      deploy_on_push: true
+    run_command: node scripts/tareas-diarias.js
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb # se cobra solo mientras corre
+    envs:
+      - { key: SITIO_URL, scope: RUN_TIME, value: "${APP_URL}" }

@@ -76,6 +76,14 @@ const restaurar = instalar({
       const m = u.pathname.match(/^\/v1\/payments\/(\d+)$/);
       if (m) return Response.json(proveedor.pagosMP[m[1]] || { status: 'pending' });
     }
+    if (u.hostname === 'api-sbx.dlocalgo.com') {
+      if (init.method === 'POST') {
+        const body = JSON.parse(init.body);
+        proveedor.dlocal = { id: 'DP-100', status: 'PENDING', order_id: body.order_id, amount: body.amount, currency: body.currency, auth: init.headers.Authorization, body };
+        return Response.json({ ...proveedor.dlocal, redirect_url: 'https://checkout-sbx.dlocalgo.test/x' });
+      }
+      return Response.json(proveedor.dlocal);
+    }
     if (u.hostname === 'api-m.sandbox.paypal.com') {
       if (u.pathname === '/v1/oauth2/token') return Response.json({ access_token: 'tok-paypal' });
       if (u.pathname === '/v2/checkout/orders') {
@@ -219,6 +227,52 @@ test('Mercado Pago: el aviso solo aprueba si el pago figura aprobado en Mercado 
   await api(`/webhook/mercadopago/${ORG}`, { method: 'POST', body: { type: 'payment', data: { id: '555' } } });
   assert.equal(v.estado, 'aprobada');
   assert.equal(db.pg_accesos.length, 1);
+});
+
+test('dLocal Go: aviso firmado, estado consultado al proveedor, cuenta correcta y una sola vez', async () => {
+  const claves = { api_key: 'ApiKeyDePrueba123', secret_key: 'SecretKeyDePrueba456' };
+  db.pg_org_pagos.push({ id: 'p4', org_id: null, metodo: 'dlocalgo', activo: true, modo: 'prueba', config_publica: {}, credenciales: cifrar(claves) });
+  const r = await api('/checkout', { token: 't-ana', method: 'POST', body: { tipo: 'producto', id: 'ats', metodo: 'dlocalgo' } });
+  assert.equal(r.body.url, 'https://checkout-sbx.dlocalgo.test/x');
+  const v = db.pg_ventas[0];
+  assert.equal(v.checkout_id, 'DP-100');
+  assert.equal(proveedor.dlocal.auth, 'Bearer ApiKeyDePrueba123:SecretKeyDePrueba456');
+  assert.equal(proveedor.dlocal.body.notification_url, 'https://pg.test/api/v1/pagos/webhook/dlocalgo/plataforma');
+  const cuerpo = JSON.stringify({ payment_id: 'DP-100' });
+  const firma = (secreto, c = cuerpo) => 'V2-HMAC-SHA256, Signature: ' + crypto.createHmac('sha256', secreto).update(claves.api_key + c).digest('hex');
+  const avisar = Authorization => api('/webhook/dlocalgo/plataforma', { method: 'POST', crudo: cuerpo, headers: { Authorization } });
+  proveedor.dlocal.status = 'PAID';
+  assert.equal((await avisar(firma('otra-clave'))).status, 400);
+  assert.equal((await avisar('')).status, 400);
+  assert.equal(v.estado, 'pendiente');
+  proveedor.dlocal.status = 'PENDING';
+  assert.equal((await avisar(firma(claves.secret_key))).status, 200);
+  assert.equal(v.estado, 'pendiente', 'el aviso solo no alcanza: manda lo que dice dLocal Go');
+  proveedor.dlocal.status = 'PAID';
+  await avisar(firma(claves.secret_key)); await avisar(firma(claves.secret_key));
+  assert.equal(v.estado, 'aprobada');
+  assert.equal(db.pg_accesos.length, 1);
+});
+
+test('dLocal Go: al volver al sitio se confirma aunque el aviso no haya llegado; otro monto se rechaza', async () => {
+  db.pg_org_pagos.push({ id: 'p4', org_id: null, metodo: 'dlocalgo', activo: true, modo: 'prueba', config_publica: {}, credenciales: cifrar({ api_key: 'ApiKeyDePrueba123', secret_key: 'SecretKeyDePrueba456' }) });
+  const comprar = () => api('/checkout', { token: 't-ana', method: 'POST', body: { tipo: 'producto', id: 'ats', metodo: 'dlocalgo' } });
+  const { body } = await comprar();
+  proveedor.dlocal.status = 'PAID';
+  assert.equal((await api(`/venta/${body.venta}`, { token: 't-ana' })).body.venta.estado, 'aprobada');
+  const otra = (await comprar()).body.venta;
+  Object.assign(proveedor.dlocal, { status: 'PAID', amount: 1 });
+  await api(`/venta/${otra}`, { token: 't-ana' });
+  assert.equal(db.pg_ventas.find(x => x.id === otra).estado, 'rechazada');
+  assert.equal(db.pg_accesos.length, 1);
+});
+
+test('IP del visitante: la cabecera de la plataforma solo se usa si está configurada', async () => {
+  const { ipCliente } = await import('../services/ipCliente.js');
+  const req = { ip: '10.0.0.1', get: h => (h === 'do-connecting-ip' ? '200.1.2.3' : undefined) };
+  assert.equal(ipCliente(req), '10.0.0.1');
+  process.env.CLIENT_IP_HEADER = 'do-connecting-ip';
+  try { assert.equal(ipCliente(req), '200.1.2.3'); assert.equal(ipCliente({ ...req, get: () => undefined }), '10.0.0.1'); } finally { delete process.env.CLIENT_IP_HEADER; }
 });
 
 test('PayPal: al volver se captura el pago en el servidor y se aprueba', async () => {

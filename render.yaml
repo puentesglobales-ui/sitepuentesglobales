@@ -41,6 +41,6 @@ services:
   # Crear servicios de cron desde este archivo los da de alta en Render y
   # empiezan a facturar. Se configuran a mano en el panel, uno por endpoint:
   #
-  #   */30 * * * *  POST /api/v1/ofertas/sync              (header x-sync-token)
+  #   0 6 * * *     POST /api/v1/ofertas/sync?max=4        (header x-sync-token)
   #   0 9 * * *     POST /api/v1/alertas/enviar            (header x-sync-token)
   #   0 3 * * *     POST /api/v1/cuenta/borrados-pendientes (header x-sync-token)

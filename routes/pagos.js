@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireUser } from '../services/usage.js';
 import { adminDisponible, actualizar } from '../services/supabaseAdmin.js';
 import { resolverOrg } from '../services/marcaBlanca.js';
-import { PROVEEDORES, stripe, mercadopago, paypal, deMenor } from '../services/pagos/proveedores.js';
+import { PROVEEDORES, stripe, mercadopago, paypal, dlocalgo, deMenor } from '../services/pagos/proveedores.js';
 import {
   ErrorPago, armarCompra, elegirCuenta, credenciales, filaDeCuenta, claveCuenta, crearVenta, buscarVenta, aprobarVenta, reembolsarVenta, repartoPara
 } from '../services/pagos/ventas.js';
@@ -42,6 +42,7 @@ router.post('/checkout', requireUser, async (req, res) => {
       exito: `${base}/pago-resultado.html?venta=${venta.id}`,
       cancelado: `${base}/planes-saas.html?cancelado=1${org ? `&org=${org.slug}` : ''}`,
       notificacion: `${base}/api/v1/pagos/webhook/mercadopago/${cuentaKey}`,
+      dlocalNotificacion: `${base}/api/v1/pagos/webhook/dlocalgo/${cuentaKey}`,
       paypalRetorno: `${base}/api/v1/pagos/paypal/retorno?venta=${venta.id}`
     };
     const { url, checkout_id } = await PROVEEDORES[metodo].crearCheckout({
@@ -61,6 +62,10 @@ router.get('/venta/:id', requireUser, async (req, res) => {
     const pagoId = req.query.payment_id || req.query.collection_id;
     if (venta.estado === 'pendiente' && venta.metodo === 'mercadopago' && pagoId) {
       const pago = await mercadopago.consultarPago(credenciales(await filaDeCuenta(claveCuenta(venta), 'mercadopago')).secretos, pagoId);
+      if (pago.aprobado && pago.venta_id === venta.id) venta = (await aprobarVenta(venta.id, pago)).venta;
+    }
+    if (venta.estado === 'pendiente' && venta.metodo === 'dlocalgo' && venta.checkout_id) {
+      const pago = await dlocalgo.consultarPago(credenciales(await filaDeCuenta(claveCuenta(venta), 'dlocalgo')), venta.checkout_id);
       if (pago.aprobado && pago.venta_id === venta.id) venta = (await aprobarVenta(venta.id, pago)).venta;
     }
     // Stripe: se consulta la sesión del checkout (por si el webhook todavía no llegó).
@@ -123,6 +128,27 @@ router.post('/webhook/mercadopago/:cuenta', async (req, res) => {
     res.sendStatus(200);
   } catch (err) {
     console.error('Webhook de Mercado Pago:', err.message);
+    res.sendStatus(err instanceof ErrorPago ? 200 : 500);
+  }
+});
+
+// dLocal Go avisa solo el id del pago, firmado. El estado se consulta a dLocal Go.
+// Los reembolsos no cambian el estado del pago en su API: el acceso se corta a mano.
+router.post('/webhook/dlocalgo/:cuenta', async (req, res) => {
+  try {
+    const cred = credenciales(await filaDeCuenta(req.params.cuenta, 'dlocalgo'));
+    if (!dlocalgo.verificarWebhook(req.rawBody?.toString('utf8') || '', req.get('authorization'), cred.secretos)) {
+      return res.status(400).json({ success: false, error: 'Firma inválida' });
+    }
+    if (!req.body?.payment_id) return res.sendStatus(200);
+    const pago = await dlocalgo.consultarPago(cred, req.body.payment_id);
+    if (pago.aprobado && pago.venta_id) {
+      const venta = await buscarVenta(pago.venta_id);
+      if (claveCuenta(venta) === req.params.cuenta && venta.metodo === 'dlocalgo') await aprobarVenta(venta.id, pago);
+    }
+    res.sendStatus(200);
+  } catch (err) {
+    console.error('Webhook de dLocal Go:', err.message);
     res.sendStatus(err instanceof ErrorPago ? 200 : 500);
   }
 });

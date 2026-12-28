@@ -33,8 +33,8 @@ public/privacidad.html    política de privacidad y términos (BORRADOR hasta re
 services/marcaBlanca*.js  marca blanca: empresa por ?org/subdominio/dominio, config pública, precios, combos, pagos
 services/cifrado.js       AES-256-GCM para claves de pago (PAYMENTS_ENC_KEY)
 public/marca.js           aplica marca y colores de la empresa; PG_MARCA.config con productos, combos y pagos
-services/pagos/           proveedores.js (Mercado Pago, Stripe, PayPal) y ventas.js (precio del servidor, cuenta, comisión, aprobación idempotente, accesos)
-routes/pagos.js           /checkout, /venta/:id, webhooks de Stripe y Mercado Pago, retorno de PayPal
+services/pagos/           proveedores.js (Mercado Pago, Stripe, PayPal, dLocal Go) y ventas.js (precio del servidor, cuenta, comisión, aprobación idempotente, accesos)
+routes/pagos.js           /checkout, /venta/:id, webhooks de Stripe, Mercado Pago y dLocal Go, retorno de PayPal
 public/empresa.html       panel de cada empresa (?empresa=slug); public/superadmin.html panel del superadmin
 controllers/, routes/     API: jobs, ats, psychometric, talkme, saas, admin
 public/auth-gate.js       registro/login obligatorio (Supabase), guarda resultados de tests
@@ -61,6 +61,7 @@ docs/TAREAS.md            plan de trabajo numerado
 - `ALEXIO_VOZ=1` = turno hablado con métricas (permiso `voz` aparte). Encender solo con el visto bueno del abogado. El audio nunca se guarda y `normalizarMetricas` descarta cualquier emoción.
 - `PAGOS_SUSCRIPCIONES=1` = renovación automática con Stripe. Antes: correr `20261222_suscripciones_liquidaciones_voz.sql` y sumar en el webhook de Stripe los eventos `invoice.paid`, `customer.subscription.deleted` y `charge.refunded`.
 - `ADZUNA_PAISES=todos` = "Todos los destinos" consulta los 19 países de Adzuna y no 6. Solo con plan pago: gasta 19 consultas por búsqueda.
+- `CLIENT_IP_HEADER` = solo en DigitalOcean (`do-connecting-ip`); ver docs/PASO-A-DIGITALOCEAN.md.
 - `INFOJOBS_CLIENT_ID` e `INFOJOBS_CLIENT_SECRET` = InfoJobs (España). Antes de cargarlas, confirmar que sus condiciones permiten mostrar ofertas en otro sitio comercial.
 - `THEIRSTACK_API_KEY` (y `THEIRSTACK_POR_DIA`, por defecto 45 ofertas) y `NAV_FEED_TOKEN` = fuentes de carga diaria (`services/fuentesDiarias.js`).
 - `JOOBLE_KEY_US`, `JOOBLE_KEY_CA`, `JOOBLE_KEY_AU`… (una por país; `UK` o `GB`) y `BA_JOBSUCHE=1` = fuentes Jooble y Agencia Federal de Empleo de Alemania.

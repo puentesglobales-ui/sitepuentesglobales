@@ -94,7 +94,7 @@ window.PANEL = (function () {
     /* ─── Medios de pago ──────────────────────────────────────────────────── */
     const ETIQUETAS = {
         public_key: 'Public key', access_token: 'Access token', publishable_key: 'Publishable key',
-        secret_key: 'Secret key', webhook_secret: 'Webhook secret (opcional)', client_id: 'Client ID', client_secret: 'Client secret'
+        secret_key: 'Secret key', webhook_secret: 'Webhook secret (opcional)', client_id: 'Client ID', api_key: 'API key', client_secret: 'Client secret'
     };
 
     // cuentaWebhook: 'plataforma' o el id de la empresa (para la dirección del aviso de Stripe).
@@ -125,6 +125,7 @@ window.PANEL = (function () {
                 ),
                 el('p', { class: 'hint', text: 'Las claves secretas se guardan cifradas y nunca se vuelven a mostrar.' }),
                 p.metodo === 'stripe' && cuentaWebhook ? el('p', { class: 'hint', text: `En Stripe → Developers → Webhooks, agregá ${location.origin}/api/v1/pagos/webhook/stripe/${cuentaWebhook} con el evento checkout.session.completed, y pegá acá su "signing secret".` }) : null,
+                p.metodo === 'dlocalgo' ? el('p', { class: 'hint', text: 'En dLocal Go → Connections → API → Integration keys. Las claves de prueba y de producción son distintas, y quedan atadas al sitio que declaraste al crear la cuenta.' }) : null,
                 p.metodo === 'mercadopago' ? el('p', { class: 'hint', text: 'Mercado Pago avisa cada pago automáticamente. Usá una moneda que acepte tu cuenta (por ejemplo ARS para Argentina).' }) : null
             );
             form.addEventListener('submit', async e => {

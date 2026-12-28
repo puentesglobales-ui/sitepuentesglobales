@@ -26,6 +26,7 @@ import alertasRoutes from './routes/alertas.js';
 import portalRoutes from './routes/portal.js';
 import cvRoutes from './routes/cv.js';
 import versionRoutes from './routes/version.js';
+import { ipCliente } from './services/ipCliente.js';
 
 dotenv.config();
 
@@ -55,6 +56,7 @@ app.use(express.static('public'));
 
 // Rate Limiter
 const limiter = rateLimit({
+  keyGenerator: ipCliente,
   windowMs: 15 * 60 * 1000, // 15 minutos
   max: 100, // Limite por IP
   message: { success: false, error: 'Demasiadas solicitudes. Intenta de nuevo más tarde.' }
@@ -63,7 +65,7 @@ app.use(limiter);
 
 // Health check para Render
 app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'OK', message: 'PuentesGlobales Backend Enterprise en Render Operativo', timestamp: new Date() });
+  res.status(200).json({ status: 'OK', message: 'PuentesGlobales Backend operativo', timestamp: new Date() });
 });
 
 // Rutas API v1
