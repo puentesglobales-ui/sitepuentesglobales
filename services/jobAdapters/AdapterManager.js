@@ -205,6 +205,47 @@ export class ArbeitsagenturAdapter {
   }
 }
 
+// InfoJobs manda algunos campos como { id, value } y otros como texto.
+const valorIJ = v => String((v && typeof v === 'object' ? v.value : v) ?? '').trim();
+// "24.000 €" → 24000. Solo sirve si el período es anual: la base compara importes por año.
+const importeIJ = (v, periodo) => {
+  const n = Number(valorIJ(v).replace(/[^\d,]/g, '').replace(',', '.'));
+  return /año/i.test(valorIJ(periodo)) && n > 0 ? n : null;
+};
+
+export class InfoJobsAdapter {
+  static cubre(destino) { return !destino || destino === 'es'; }
+
+  static async fetchJobs(query = '', location = '', ctx = {}) {
+    const cfg = API_SOURCES.infojobs;
+    if (!cfg || !cfg.enabled) return [];
+    const [q] = terminosPara(ctx, ['es'], query);
+    const res = await fetch(`${cfg.url}?maxResults=20${q ? `&q=${encodeURIComponent(q)}` : ''}`, {
+      headers: { Authorization: 'Basic ' + Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString('base64') }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return (data.offers || []).filter(j => j.id && /^https?:\/\//.test(j.link || '')).map(j => ({
+      id: `infojobs_${j.id}`,
+      title: j.title || 'Oferta de Empleo',
+      company: j.author?.name || 'Empresa Confidencial',
+      location: [...new Set([valorIJ(j.city), valorIJ(j.province)])].filter(Boolean).join(', ') || 'España',
+      description: limpiar(j.requirementMin),
+      url: j.link,
+      source: 'InfoJobs',
+      tags: [valorIJ(j.category) || 'General'],
+      created_at: j.published,
+      pais: 'es',
+      moneda: 'EUR',
+      salario_min: importeIJ(j.salaryMin, j.salaryPeriod),
+      salario_max: importeIJ(j.salaryMax, j.salaryPeriod),
+      contrato_tiempo: /completa/i.test(valorIJ(j.workDay)) ? 'full_time' : /parcial/i.test(valorIJ(j.workDay)) ? 'part_time' : null,
+      contrato_tipo: /indefinido/i.test(valorIJ(j.contractType)) ? 'permanent' : /duraci[oó]n determinada|temporal/i.test(valorIJ(j.contractType)) ? 'temporary' : null,
+      noGuardar: true // hasta confirmar que sus condiciones permiten almacenar
+    }));
+  }
+}
+
 export class FindWorkAdapter {
   static cubre(destino) { return !destino || ['remoto', 'de', 'fr', 'nl', 'gb', 'ie', 'no'].includes(destino); }
 
@@ -232,29 +273,44 @@ export class FindWorkAdapter {
   }
 }
 
+// Himalayas: trabajo remoto de todo el mundo, con el país desde donde se puede trabajar.
+// Sus condiciones: usar applicationLink sin cambiarlo, nombrar la fuente y quitar lo vencido
+// (por eso no se guarda en la base propia: noGuardar).
 export class HimalayasAdapter {
-  static cubre(destino) { return !destino || destino === 'remoto'; }
+  static cubre() { return true; }
 
   static async fetchJobs(query = '', location = '', ctx = {}) {
     const cfg = API_SOURCES.himalayas;
-    if (!cfg || !cfg.enabled) return [];
-    const res = await fetch(cfg.url);
+    if (!cfg || !cfg.enabled || ctx.europa) return [];
+    const destino = ctx.destino ?? resolverDestino(location);
+    const terminos = terminosPara(ctx, ['en'], query);
+    const filtros = new URLSearchParams();
+    if (terminos.length) filtros.set('q', terminos[0]);
+    if (destino === 'remoto') filtros.set('worldwide', 'true');
+    else if (destino) filtros.set('country', destino.toUpperCase());
+    const res = await fetch(terminos.length || destino ? `${cfg.url}/search?${filtros}` : `${cfg.url}?limit=20`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const terminos = terminosPara(ctx, ['en'], query);
+    const anual = j => (j.salaryPeriod || 'annual') === 'annual' && Boolean(j.currency);
     return (data.jobs || [])
-      .filter(j => coincideAlguno(j.title, terminos))
-      .slice(0, 25)
+      .filter(j => /^https:\/\//.test(j.applicationLink || '') && !(j.expiryDate * 1000 < Date.now()) && coincideAlguno(j.title, terminos))
+      .slice(0, 20)
       .map(j => ({
-        id: `himalayas_${j.slug}`,
+        id: `himalayas_${j.guid || j.applicationLink}`,
         title: j.title,
         company: j.companyName,
-        location: j.locationRestriction || 'Remoto Mundial',
+        location: j.locationRestrictions?.length ? `Remoto · ${j.locationRestrictions.slice(0, 3).join(', ')}${j.locationRestrictions.length > 3 ? '…' : ''}` : 'Remoto · todo el mundo',
         description: limpiar(j.excerpt),
-        url: j.applicationUrl || `https://himalayas.app/jobs/${j.slug}`,
+        url: j.applicationLink,
         source: 'Himalayas',
         tags: j.categories || [],
-        created_at: j.pubDate
+        created_at: j.pubDate ? new Date(j.pubDate * 1000).toISOString() : null,
+        pais: destino && destino !== 'remoto' ? destino : null,
+        moneda: anual(j) ? j.currency : null,
+        salario_min: anual(j) ? j.minSalary ?? null : null,
+        salario_max: anual(j) ? j.maxSalary ?? null : null,
+        contrato_tiempo: { 'Full Time': 'full_time', 'Part Time': 'part_time' }[j.employmentType] || null,
+        noGuardar: true
       }));
   }
 }
@@ -388,6 +444,7 @@ export const ADAPTERS = {
   reed: ReedAdapter,
   jooble: JoobleAdapter,
   arbeitsagentur: ArbeitsagenturAdapter,
+  infojobs: InfoJobsAdapter,
   findwork: FindWorkAdapter,
   himalayas: HimalayasAdapter,
   arbeitnow: ArbeitnowAdapter,

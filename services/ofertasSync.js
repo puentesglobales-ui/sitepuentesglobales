@@ -227,6 +227,7 @@ export async function sincronizar({
             // fuera una lista fallaba en todas las consultas y la base quedaba vacía.
             const encontradas = Array.isArray(respuesta) ? respuesta : respuesta?.jobs || [];
             for (const o of encontradas) {
+                if (o.noGuardar) continue; // la fuente no permite almacenarla: se muestra solo en vivo
                 const n = normalizarOferta(o, { pais: c.pais, idiomas: c.idiomas });
                 if (n) filas.push(n);
             }

@@ -60,6 +60,7 @@ docs/TAREAS.md            plan de trabajo numerado
 - `ALEXIO_CONTEXTO=1` = Alex IO ya acepta el contexto ampliado (`docs/PEDIDO-ALEXIO.md`): idioma, país, dificultad y CV en el simulador, y lección de inicio en idiomas. El contenido se edita en `contenido/*.js` y se exporta con `node scripts/exportar-contenido.js`.
 - `ALEXIO_VOZ=1` = turno hablado con métricas (permiso `voz` aparte). Encender solo con el visto bueno del abogado. El audio nunca se guarda y `normalizarMetricas` descarta cualquier emoción.
 - `PAGOS_SUSCRIPCIONES=1` = renovación automática con Stripe. Antes: correr `20261222_suscripciones_liquidaciones_voz.sql` y sumar en el webhook de Stripe los eventos `invoice.paid`, `customer.subscription.deleted` y `charge.refunded`.
+- `INFOJOBS_CLIENT_ID` e `INFOJOBS_CLIENT_SECRET` = InfoJobs (España). Antes de cargarlas, confirmar que sus condiciones permiten mostrar ofertas en otro sitio comercial.
 - `THEIRSTACK_API_KEY` (y `THEIRSTACK_POR_DIA`, por defecto 45 ofertas) y `NAV_FEED_TOKEN` = fuentes de carga diaria (`services/fuentesDiarias.js`).
 - `JOOBLE_KEY_US`, `JOOBLE_KEY_CA`, `JOOBLE_KEY_AU`… (una por país; `UK` o `GB`) y `BA_JOBSUCHE=1` = fuentes Jooble y Agencia Federal de Empleo de Alemania.
 - Cron nuevos (header `x-sync-token`): `POST /api/v1/pagos/avisos-vencimiento` (diario) y `POST /api/v1/evaluador/pendientes` (cada hora, con el evaluador encendido).

@@ -173,6 +173,12 @@ mundo" hay que correr, con claves reales:
 - **NAV, Noruega** (`NAV_FEED_TOKEN`, el privado): sigue el listado de altas y bajas desde el
   último aviso guardado. Sus condiciones exigen quitar enseguida los avisos cerrados.
 
+**Himalayas** (sin clave) se consulta en vivo por país: son trabajos remotos que se pueden hacer
+desde ese país. No se guarda en la base porque exige quitar los avisos apenas vencen.
+
+**InfoJobs** (España) está programada y apagada: falta confirmar sus condiciones de uso.
+**NHS Jobs** se descartó: retiraron la API para portales externos.
+
 **Jooble** sí se consulta en vivo, con una clave por país: `JOOBLE_KEY_US`, `JOOBLE_KEY_CA`…
 
 **Programar el sync una vez por día y con `max=4`** (120 consultas de Adzuna por mes).

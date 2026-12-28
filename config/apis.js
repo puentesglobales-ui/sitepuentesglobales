@@ -46,6 +46,17 @@ export const API_SOURCES = {
     type: 'free',
     claves: clavesJooble()
   },
+  // España. Se activa al cargar las dos claves, después de confirmar sus condiciones de uso.
+  infojobs: {
+    id: 'infojobs',
+    name: 'InfoJobs (España)',
+    enabled: Boolean(env('INFOJOBS_CLIENT_ID') && env('INFOJOBS_CLIENT_SECRET')),
+    requiresKey: ['INFOJOBS_CLIENT_ID', 'INFOJOBS_CLIENT_SECRET'],
+    type: 'free',
+    url: 'https://api.infojobs.net/api/9/offer',
+    clientId: env('INFOJOBS_CLIENT_ID'),
+    clientSecret: env('INFOJOBS_CLIENT_SECRET')
+  },
   // Estas dos no se consultan en vivo: se cargan una vez por día (services/fuentesDiarias.js).
   theirstack: {
     id: 'theirstack',

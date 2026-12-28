@@ -1,11 +1,12 @@
 // TheirStack (se paga por oferta) y NAV (hay que quitar los avisos cerrados).
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+Object.assign(process.env, { INFOJOBS_CLIENT_ID: 'ij', INFOJOBS_CLIENT_SECRET: 'sec' });
 process.env.JOOBLE_KEY_US = 'k-us'; process.env.JOOBLE_KEY_UK = 'k-uk';
 const { planTheirStack, cuerpoTheirStack, cargarTheirStack, cargarNav, cargarFuentesDiarias, interesaNav, cupoTheirStack } = await import('../services/fuentesDiarias.js');
 const { DESTINOS_SYNC } = await import('../services/ofertasRunner.js');
 const { clavesJooble } = await import('../config/apis.js');
-const { JoobleAdapter, AdapterManager } = await import('../services/jobAdapters/AdapterManager.js');
+const { JoobleAdapter, InfoJobsAdapter, HimalayasAdapter, AdapterManager } = await import('../services/jobAdapters/AdapterManager.js');
 
 const AHORA = new Date('2026-12-27T09:00:00Z');
 const real = globalThis.fetch;
@@ -95,6 +96,35 @@ test('Jooble: cada país usa su sitio y su clave; Europa junta los que tienen', 
     await JoobleAdapter.fetchJobs('soldador', '', { destino: 'us', terminos: { en: ['welder'] } });
     await JoobleAdapter.fetchJobs('soldador', '', { destino: '', europa: true, terminos: { en: ['welder'] } });
     assert.deepEqual(pedidos.map(p => p.url.href), ['https://jooble.org/api/k-us', 'https://uk.jooble.org/api/k-uk']);
+});
+
+test('InfoJobs: solo España, salario anual en número y enlaces seguros', async () => {
+    assert.ok(InfoJobsAdapter.cubre('es') && !InfoJobsAdapter.cubre('de'));
+    const o = { id: 'a1', title: 'Soldador', link: 'https://www.infojobs.net/a1', author: { name: 'Taller SL' }, city: 'Getafe', province: { id: 1, value: 'Madrid' }, published: '2026-12-20T10:00:00.000Z', salaryMin: { value: '24.000 €' }, salaryMax: { value: '30.000 €' }, salaryPeriod: { value: 'Bruto/año' }, workDay: { value: 'Jornada completa' }, contractType: { value: 'Contrato indefinido' } };
+    responder = () => Response.json({ offers: [o, { ...o, id: 'a2', salaryMin: { value: '12 €' }, salaryMax: null, salaryPeriod: { value: 'Bruto/hora' } }, { ...o, id: 'a3', link: 'javascript:alert(1)' }] });
+    const r = await InfoJobsAdapter.fetchJobs('soldador', '', { destino: 'es', terminos: { es: ['soldador', 'soldadora'] } });
+    assert.equal(pedidos[0].url.searchParams.get('q'), 'soldador');
+    assert.equal(pedidos[0].init.headers.Authorization, 'Basic ' + Buffer.from('ij:sec').toString('base64'));
+    assert.deepEqual(r.map(j => [j.id, j.salario_min, j.salario_max]), [['infojobs_a1', 24000, 30000], ['infojobs_a2', null, null]]);
+    assert.deepEqual([r[0].location, r[0].contrato_tiempo, r[0].contrato_tipo], ['Getafe, Madrid', 'full_time', 'permanent']);
+});
+
+test('Himalayas: busca por país, enlace original, sin vencidas y sin guardarse en la base', async () => {
+    const seg = Math.floor(Date.now() / 1000);
+    const o = { title: 'Senior Accountant', companyName: 'Acme', applicationLink: 'https://himalayas.app/companies/acme/jobs/1', guid: 'https://himalayas.app/companies/acme/jobs/1', pubDate: seg - 9e4, expiryDate: seg + 9e5, locationRestrictions: ['Canada'], minSalary: 90000, maxSalary: 110000, salaryPeriod: 'annual', currency: 'CAD', employmentType: 'Full Time' };
+    responder = () => Response.json({ jobs: [o, { ...o, guid: 'v', expiryDate: seg - 10 }, { ...o, guid: 's', applicationLink: undefined }, { ...o, guid: 'h', title: 'Accountant', salaryPeriod: 'hourly', minSalary: 40 }] });
+    const ctx = { destino: 'ca', terminos: { en: ['accountant', 'bookkeeper'] } };
+    const r = await HimalayasAdapter.fetchJobs('contador', '', ctx);
+    assert.equal(pedidos[0].url.href, 'https://himalayas.app/jobs/api/search?q=accountant&country=CA');
+    assert.deepEqual(r.map(j => [j.url, j.pais, j.salario_min, j.moneda]), [[o.applicationLink, 'ca', 90000, 'CAD'], [o.applicationLink, 'ca', null, null]]);
+    assert.ok(Math.abs(new Date(r[0].created_at) / 1000 - o.pubDate) < 2, 'pubDate viene en segundos');
+    await HimalayasAdapter.fetchJobs('contador', '', { ...ctx, destino: 'remoto' });
+    assert.equal(pedidos[1].url.searchParams.get('worldwide'), 'true');
+    assert.deepEqual(await HimalayasAdapter.fetchJobs('contador', '', { ...ctx, destino: '', europa: true }), []);
+    const { sincronizar } = await import('../services/ofertasSync.js');
+    let subidas = 0;
+    await sincronizar({ cliente: { from: () => ({ upsert: async f => { subidas += f.length; return { error: null }; }, update: () => ({ lt: () => ({ eq: async () => ({ error: null }) }) }) }) }, consultas: [{ destino: 'ca', pais: 'ca', termino: 'x' }], buscar: async () => ({ jobs: r }) });
+    assert.equal(subidas, 0);
 });
 
 test('la sincronización usa los términos que ya trae, sin volver a traducir', async () => {
