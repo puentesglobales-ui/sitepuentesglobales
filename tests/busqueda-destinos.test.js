@@ -8,7 +8,9 @@ import vm from 'node:vm';
 const ctx = vm.createContext({ window: {}, document: {} });
 vm.runInContext(fs.readFileSync(new URL('../public/buscador.js', import.meta.url), 'utf8'), ctx);
 const { FRECUENTES, CALIFICADAS, GRUPOS } = ctx.window.BUSCADOR;
-const { DESTINOS, ADZUNA_TODOS, ADZUNA_EUROPA, esEuropa } = await import('../services/destinos.js');
+const { traducirProfesion } = await import('../services/esco.js');
+const { PROFESIONES_GENERALES } = await import('../services/profesionesGenerales.js');
+const { DESTINOS, paisesAdzuna, ADZUNA_TODOS, ADZUNA_EUROPA, esEuropa } = await import('../services/destinos.js');
 const { buscarEnDiccionario } = await import('../services/profesiones.js');
 const { construirQuery, validarFiltros, buscarOfertas } = await import('../services/ofertasBusqueda.js');
 const { sincronizar } = await import('../services/ofertasSync.js');
@@ -37,6 +39,25 @@ test('el selector ofrece Estados Unidos, Canadá, Australia, toda Europa y solo 
         const html = fs.readFileSync(new URL(`../public/${p}.html`, import.meta.url), 'utf8');
         assert.match(html, /BUSCADOR\.destinos/); assert.match(html, /BUSCADOR\.frecuentes/); assert.match(html, /name="q"/);
     }
+});
+
+test('el selector ofrece todos los países que el buscador cubre', () => {
+    const codigos = [...GRUPOS].flatMap(g => [...g[1]].map(o => o[0]));
+    assert.deepEqual(Object.keys(DESTINOS).filter(c => !codigos.includes(c)), []);
+    assert.equal(paisesAdzuna().length, 6, 'sin la variable no se gasta más cuota');
+    assert.equal(paisesAdzuna('todos').length, Object.values(DESTINOS).filter(d => d.adzuna).length);
+});
+
+test('trabajos fuera del catálogo: se entienden bien, en plural y dentro de una frase', async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = async () => Response.json({ _embedded: { results: [] } });
+    try {
+        for (const [q, en] of [['gerente', 'manager'], ['Encargado', 'store manager'], ['guardia de seguridad', 'security guard'], ['QA', 'QA engineer'], ['enfermeras', 'nurse'], ['conductores', 'driver'], ['ayudante de albañil', 'construction worker'], ['call center', 'call center']])
+            assert.equal((await traducirProfesion(q))?.terminos.en[0], en, q);
+        assert.equal(await traducirProfesion('Siemens'), null);
+    } finally { globalThis.fetch = real; }
+    for (const p of PROFESIONES_GENERALES) for (const l of ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl', 'no', 'pt']) assert.ok(p.terminos[l]?.length, `${p.titulo} sin ${l}`);
+    for (const [valor] of [...FRECUENTES, ...CALIFICADAS]) assert.ok(buscarEnDiccionario(valor).terminos.pt?.length, `${valor} sin portugués`);
 });
 
 test('toda Europa: seis países de Adzuna y las fuentes europeas, sin las de remoto', async () => {

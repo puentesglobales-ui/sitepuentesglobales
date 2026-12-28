@@ -61,11 +61,12 @@ export class AdzunaAdapter {
     if (!cfg || !cfg.enabled) return [];
     const destino = ctx.destino ?? resolverDestino(location);
     const paises = destino ? [DESTINOS[destino]?.adzuna].filter(Boolean) : ctx.europa ? ADZUNA_EUROPA : ADZUNA_TODOS;
-    const porPagina = paises.length > 1 ? 8 : 20;
+    const porPagina = paises.length > 6 ? 5 : paises.length > 1 ? 8 : 20;
     const sueltas = (ctx.excluir || []).filter(t => !/\s/.test(t));
     const excluir = sueltas.length ? `&what_exclude=${encodeURIComponent(sueltas.join(' '))}` : '';
 
-    const respuestas = await Promise.allSettled(paises.map(async pais => {
+    const respuestas = await Promise.allSettled(paises.map(async (pais, i) => {
+      if (i >= 6) await new Promise(r => setTimeout(r, Math.floor(i / 6) * ESPERA.ms)); // de a seis: rechaza las ráfagas
       const idioma = DESTINOS[pais].idiomas[0];
       const what = parametrosAdzuna(terminosPara(ctx, [idioma], query));
       const url = `${cfg.url}/${pais}/search/1?app_id=${cfg.appId}&app_key=${cfg.appKey}&results_per_page=${porPagina}${what}${excluir}&content-type=application/json`;
@@ -504,7 +505,7 @@ export class AdapterManager {
     // URLs distintas y entraba tres veces. Y se ordena por lo que sirve.
     // Sin un país elegido hay ofertas en varios idiomas: puntúan los títulos de todos.
     const paraOrdenar = destino ? terminos : Object.values(profesion?.terminos || {}).flat();
-    const ordenadas = ordenarOfertas(crudos, { terminos: paraOrdenar });
+    const ordenadas = ordenarOfertas(crudos, { terminos: paraOrdenar, limite: destino ? 60 : 120 });
     const jobs = destino ? ordenadas : alternarPaises(ordenadas);
 
     return {

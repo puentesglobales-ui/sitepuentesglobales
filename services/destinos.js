@@ -51,7 +51,10 @@ export const DESTINOS = {
  * los destinos que ofrece el sitio: Europa (España, Alemania, Reino Unido), Estados
  * Unidos, Canadá y Australia; el resto se pide como destino explícito.
  */
-export const ADZUNA_TODOS = ['es', 'de', 'gb', 'us', 'ca', 'au'];
+const PRINCIPALES = ['es', 'de', 'gb', 'us', 'ca', 'au'];
+// Con un plan pago de Adzuna, ADZUNA_PAISES=todos consulta los 19 en cada búsqueda sin destino.
+export const paisesAdzuna = (valor = '') => normalizar(valor) === 'todos' ? [...new Set([...PRINCIPALES, ...destinosAdzuna()])] : PRINCIPALES;
+export const ADZUNA_TODOS = paisesAdzuna(process.env.ADZUNA_PAISES);
 
 /** "Toda Europa": mismo criterio, los seis mercados más grandes. */
 export const ADZUNA_EUROPA = ['de', 'es', 'gb', 'fr', 'it', 'nl'];

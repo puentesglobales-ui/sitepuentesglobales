@@ -58,7 +58,7 @@ export function puntaje(job = {}, terminos = []) {
   const lista = (terminos || []).map(t => normalizar(t)).filter(Boolean);
 
   if (lista.length) {
-    if (lista.some(t => titulo.includes(t))) p += 3;
+    if (lista.some(t => titulo.includes(t))) p += 5; // es el trabajo pedido: pesa más que tener salario
     else if (lista.some(t => desc.includes(t))) p += 2;
   }
 

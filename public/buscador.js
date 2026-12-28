@@ -7,7 +7,8 @@
 window.BUSCADOR = (function () {
     const GRUPOS = [
         ['Destinos principales', [['', '🌍 Todos los destinos'], ['europa', '🇪🇺 Toda Europa'], ['us', '🇺🇸 Estados Unidos'], ['ca', '🇨🇦 Canadá'], ['au', '🇦🇺 Australia'], ['remoto', '🌐 100% Remoto']]],
-        ['Países de Europa', [['de', '🇩🇪 Alemania'], ['at', '🇦🇹 Austria'], ['be', '🇧🇪 Bélgica'], ['es', '🇪🇸 España'], ['fr', '🇫🇷 Francia'], ['ie', '🇮🇪 Irlanda'], ['it', '🇮🇹 Italia'], ['no', '🇳🇴 Noruega'], ['nl', '🇳🇱 Países Bajos'], ['pl', '🇵🇱 Polonia'], ['gb', '🇬🇧 Reino Unido'], ['ch', '🇨🇭 Suiza']]]
+        ['Países de Europa', [['de', '🇩🇪 Alemania'], ['at', '🇦🇹 Austria'], ['be', '🇧🇪 Bélgica'], ['es', '🇪🇸 España'], ['fr', '🇫🇷 Francia'], ['ie', '🇮🇪 Irlanda'], ['it', '🇮🇹 Italia'], ['no', '🇳🇴 Noruega'], ['nl', '🇳🇱 Países Bajos'], ['pl', '🇵🇱 Polonia'], ['gb', '🇬🇧 Reino Unido'], ['ch', '🇨🇭 Suiza']]],
+        ['Más países', [['br', '🇧🇷 Brasil'], ['in', '🇮🇳 India'], ['mx', '🇲🇽 México'], ['nz', '🇳🇿 Nueva Zelanda'], ['sg', '🇸🇬 Singapur'], ['za', '🇿🇦 Sudáfrica']]]
     ];
     // Todas están en el diccionario propio (services/profesiones.js): se traducen sin errores.
     const FRECUENTES = [

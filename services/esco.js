@@ -9,7 +9,7 @@
  * responde, devuelve null y el buscador usa el texto tal cual.
  */
 import { normalizar } from './destinos.js';
-import { buscarEnDiccionario } from './profesiones.js';
+import { buscarEnDiccionario, buscarDentro } from './profesiones.js';
 
 const ESCO = 'https://ec.europa.eu/esco/api';
 export const IDIOMAS = ['es', 'en', 'de', 'nl', 'fr', 'it', 'pl', 'pt', 'no'];
@@ -62,12 +62,13 @@ export function terminosPorIdioma(ocupacion) {
 
 export async function traducirProfesion(consulta) {
   const q = normalizar(consulta);
-  if (q.length < 3) return null;
-  const propia = buscarEnDiccionario(q);
+  const propia = buscarEnDiccionario(q); // antes del largo mínimo: "QA" y "UX" son de dos letras
+  if (!propia && q.length < 3) return null;
   if (propia) return { uri: null, titulo: propia.titulo, terminos: propia.terminos, fuente: 'diccionario' };
   const enCache = cache.get(q);
   if (enCache && Date.now() - enCache.at < CACHE_MS) return enCache.valor;
 
+  const conocida = () => { const p = buscarDentro(q); return p && { uri: null, titulo: p.titulo, terminos: p.terminos, fuente: 'diccionario' }; };
   let valor = null;
   try {
     const busqueda = await getJson(`${ESCO}/search?text=${encodeURIComponent(consulta)}&language=es&type=occupation&limit=8`);
@@ -83,9 +84,10 @@ export async function traducirProfesion(consulta) {
     if (mejor) {
       valor = { uri: mejor.uri, titulo: mejor.o.preferredLabel?.es, terminos: terminosPorIdioma(mejor.o) };
     }
+    if (mejorPuntaje <= 100) valor = conocida() || valor; // la frase entera no existe en ESCO
   } catch (err) {
     console.warn('ESCO no disponible:', err.message);
-    return null; // no se guarda en caché: se reintenta en la próxima búsqueda
+    return conocida(); // no se guarda en caché: se reintenta en la próxima búsqueda
   }
   if (cache.size > 500) cache.delete(cache.keys().next().value);
   cache.set(q, { at: Date.now(), valor });

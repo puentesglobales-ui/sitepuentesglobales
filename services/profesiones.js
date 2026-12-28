@@ -10,6 +10,7 @@
  */
 import { normalizar } from './destinos.js';
 import { PROFESIONES_CALIFICADAS, NORUEGO } from './profesionesCalificadas.js';
+import { PROFESIONES_GENERALES, PORTUGUES } from './profesionesGenerales.js';
 
 export const PROFESIONES = [
   {
@@ -277,13 +278,35 @@ export const PROFESIONES = [
   ...PROFESIONES_CALIFICADAS
 ];
 
-for (const p of PROFESIONES) p.terminos.no ||= p.claves.map(c => NORUEGO[normalizar(c)]).find(Boolean);
+for (const p of PROFESIONES) {
+  p.terminos.no ||= p.claves.map(c => NORUEGO[normalizar(c)]).find(Boolean);
+  p.terminos.pt ||= p.claves.map(c => PORTUGUES[normalizar(c)]).find(Boolean);
+}
 
 
 const INDICE = new Map();
 // Se indexan las claves y también el título ("enfermero/enfermera"), que es lo que guarda el CV.
-for (const p of PROFESIONES) for (const c of [...p.claves, p.titulo]) INDICE.set(normalizar(c), p);
+for (const p of [...PROFESIONES, ...PROFESIONES_GENERALES]) for (const c of [...p.claves, p.titulo]) INDICE.set(normalizar(c), p);
 
 export function buscarEnDiccionario(consulta) {
-  return INDICE.get(normalizar(consulta)) || null;
+  const q = normalizar(consulta);
+  // También en plural: "enfermeras", "electricistas", "conductores".
+  return INDICE.get(q) || INDICE.get(q.replace(/s\b/g, '')) || INDICE.get(q.replace(/es\b/g, '')) || null;
+}
+
+/**
+ * Último recurso, cuando la frase entera no existe: la profesión conocida que contiene.
+ * "ayudante de albañil" → albañil, "enfermera para geriátrico" → enfermera. Gana la más larga.
+ */
+export function buscarDentro(consulta) {
+  const palabras = normalizar(consulta).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean);
+  for (let largo = palabras.length - 1; largo > 0; largo--) {
+    // De derecha a izquierda: en "ayudante de albañil" lo que importa es "albañil".
+    for (let i = palabras.length - largo; i >= 0; i--) {
+      const parte = palabras.slice(i, i + largo).join(' ');
+      const p = parte.length > 3 && buscarEnDiccionario(parte);
+      if (p) return p;
+    }
+  }
+  return null;
 }
